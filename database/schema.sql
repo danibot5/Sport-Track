@@ -22,6 +22,7 @@ create table public.exercises (
   name text not null check (char_length(trim(name)) between 2 and 60),
   category text not null default 'strength' check (category in ('strength', 'cardio', 'flexibility', 'other')),
   uses_weight boolean not null default true,
+  muscles text[] not null default '{}' check (muscles <@ array['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'back', 'traps', 'lowerBack', 'glutes', 'quads', 'hamstrings', 'calves']),
   created_at timestamptz not null default now()
 );
 

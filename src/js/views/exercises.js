@@ -3,6 +3,7 @@ import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
 import { CATEGORIES } from '../format.js';
 import { getLocale, t } from '../i18n.js';
+import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateExercise } from '../validation.js';
 
@@ -46,13 +47,17 @@ function renderList(exercises) {
   const userId = getUser().id;
   return `
     <ul class="list">
-      ${exercises.map((exercise) => `
-        <li class="list-item">
+      ${exercises.map((exercise) => {
+        const muscles = exercise.muscles ?? [];
+        return `
+        <li class="list-item exercise-item">
+          ${muscleFigure(muscles)}
           <div class="list-item-main">
             <p class="list-item-title">${escapeHtml(exercise.name)}</p>
             <p class="list-item-meta">
               ${t(`category.${exercise.category}`)} · ${exercise.uses_weight ? t('ex.withWeight') : t('ex.noWeight')}
             </p>
+            ${muscles.length ? `<p class="list-item-meta">${t('ex.muscles', { list: muscles.map((muscle) => t(`muscle.${muscle}`)).join(', ') })}</p>` : ''}
           </div>
           ${exercise.user_id === userId
             ? `<div class="item-actions">
@@ -60,7 +65,8 @@ function renderList(exercises) {
                 <button class="btn btn-danger btn-small" type="button" data-delete="${exercise.id}" data-name="${escapeHtml(exercise.name)}">${t('common.delete')}</button>
               </div>`
             : `<span class="badge">${t('ex.shared')}</span>`}
-        </li>`).join('')}
+        </li>`;
+      }).join('')}
     </ul>`;
 }
 
@@ -100,6 +106,14 @@ export async function renderExercises({ isCurrent }) {
               <input name="usesWeight" type="checkbox" checked>
               ${t('ex.usesWeight')}
             </label>
+            <fieldset class="muscle-picker">
+              <legend>${t('ex.musclesLabel')}</legend>
+              ${muscleFigure()}
+              <div class="filters">
+                ${MUSCLES.map((muscle) => `<label class="chip"><input class="visually-hidden" type="checkbox" name="muscle-${muscle}">${t(`muscle.${muscle}`)}</label>`).join('')}
+              </div>
+              <style>${MUSCLES.map((muscle) => `.muscle-picker:has([name="muscle-${muscle}"]:checked) [data-muscle="${muscle}"]`).join(',')}{fill:var(--muscle-on);animation:muscle-pulse 1.8s ease-in-out infinite}</style>
+            </fieldset>
             <div class="form-actions">
               <button class="btn" type="submit">${t('ex.add')}</button>
               <button class="btn btn-ghost" type="button" data-cancel-edit hidden>${t('common.cancel')}</button>
@@ -139,6 +153,9 @@ export async function renderExercises({ isCurrent }) {
       form.elements.name.value = exercise.name;
       form.elements.category.value = exercise.category;
       form.elements.usesWeight.checked = exercise.uses_weight;
+      MUSCLES.forEach((muscle) => {
+        form.elements[`muscle-${muscle}`].checked = (exercise.muscles ?? []).includes(muscle);
+      });
       form.elements.name.focus();
     } else {
       form.reset();
@@ -196,7 +213,8 @@ export async function renderExercises({ isCurrent }) {
     const values = {
       name: form.elements.name.value,
       category: form.elements.category.value,
-      usesWeight: form.elements.usesWeight.checked
+      usesWeight: form.elements.usesWeight.checked,
+      muscles: MUSCLES.filter((muscle) => form.elements[`muscle-${muscle}`].checked)
     };
     const { valid, errors } = validateExercise(values);
     showFieldErrors(form, errors);

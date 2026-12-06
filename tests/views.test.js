@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const exercises = [
   { id: 'squat', user_id: null, name: 'Клек с щанга', category: 'strength', uses_weight: true },
-  { id: 'own', user_id: 'u1', name: 'Мое упражнение', category: 'other', uses_weight: true }
+  { id: 'own', user_id: 'u1', name: 'Мое упражнение', category: 'other', uses_weight: true, muscles: ['abs'] }
 ];
 const plan = {
   id: 'p1',
@@ -91,6 +91,24 @@ describe('упражнения', () => {
     form.elements.name.value = 'Ново име';
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await vi.waitFor(() => expect(api.updateExercise).toHaveBeenCalledWith('own', expect.objectContaining({ name: 'Ново име' })));
+  });
+
+  it('записва избраните мускули и ги показва в списъка и при редакция', async () => {
+    api.createExercise.mockResolvedValueOnce({ id: 'new', user_id: 'u1', name: 'Скок на място', category: 'other', uses_weight: false, muscles: ['quads', 'calves'] });
+    await renderExercises({ isCurrent });
+    const form = document.querySelector('#exercise-form');
+    form.elements.name.value = 'Скок на място';
+    form.elements['muscle-quads'].checked = true;
+    form.elements['muscle-calves'].checked = true;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(api.createExercise).toHaveBeenCalledWith(expect.objectContaining({ muscles: ['quads', 'calves'] })));
+    await vi.waitFor(() => expect(document.querySelectorAll('#exercise-list [data-muscle="calves"].on')).toHaveLength(2));
+    expect(form.elements['muscle-quads'].checked).toBe(false);
+
+    document.querySelector('[data-edit="own"]').click();
+    expect(form.elements['muscle-abs'].checked).toBe(true);
+    expect(form.elements['muscle-chest'].checked).toBe(false);
+    document.querySelector('[data-cancel-edit]').click();
   });
 
   it('запазва режима на редакция при повторно изчертаване (смяна на езика)', async () => {

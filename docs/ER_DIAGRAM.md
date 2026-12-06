@@ -29,6 +29,7 @@ erDiagram
     text name "2-60 символа"
     text category "strength | cardio | flexibility | other"
     boolean uses_weight
+    text_array muscles "натоварвани мускули"
     timestamptz created_at
   }
   PLANS {
