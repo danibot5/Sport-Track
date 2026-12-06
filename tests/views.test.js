@@ -92,4 +92,14 @@ describe('упражнения', () => {
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await vi.waitFor(() => expect(api.updateExercise).toHaveBeenCalledWith('own', expect.objectContaining({ name: 'Ново име' })));
   });
+
+  it('запазва режима на редакция при повторно изчертаване (смяна на езика)', async () => {
+    await renderExercises({ isCurrent });
+    document.querySelector('[data-edit="own"]').click();
+    await renderExercises({ isCurrent });
+    expect(document.querySelector('[data-cancel-edit]').hidden).toBe(false);
+    document.querySelector('[data-cancel-edit]').click();
+    await renderExercises({ isCurrent });
+    expect(document.querySelector('[data-cancel-edit]').hidden).toBe(true);
+  });
 });

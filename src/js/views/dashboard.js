@@ -1,12 +1,18 @@
 import { fetchGoals, fetchWorkouts } from '../api.js';
+import { loadSummary } from '../algorithm.js';
 import { getDisplayName } from '../auth.js';
 import { formatDate, formatNumber } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { goalProgress, setCount, weeklyWorkoutCounts, workoutsInWeek } from '../stats.js';
+import { goalCurrentValue, goalProgress, setCount, weeklyWorkoutCounts, workoutsInWeek } from '../stats.js';
 import { escapeHtml, setView } from '../ui.js';
+import { goalTarget } from './goals.js';
 import { renderWeekBars } from './progress.js';
 
-function renderGoalCard(goal, workoutsThisWeek) {
+function loadNote({ change, trend, previous }) {
+  return t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(previous.volume) });
+}
+
+function renderGoalCard(goal, week) {
   if (!goal) {
     return `
       <div class="card">
@@ -14,15 +20,15 @@ function renderGoalCard(goal, workoutsThisWeek) {
         <p class="empty">${t('dash.noGoal')} <a href="#/goals">${t('dash.seeGoals')}</a>.</p>
       </div>`;
   }
-  const progress = goalProgress(goal, workoutsThisWeek);
-  const target = `${formatNumber(goal.target_value)} ${escapeHtml(goal.unit)}`;
+  const progress = goalProgress(goal, week.workouts, week.volume);
+  const target = goalTarget(goal);
   const progressHtml = progress === null
     ? `<p class="stat-note">${t('dash.target', { value: target })}</p>`
     : `
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="${t('dash.goalProgress')}">
         <div class="progress-bar" style="width: ${progress}%"></div>
       </div>
-      <p class="stat-note">${t('dash.weekProgress', { done: workoutsThisWeek, value: target, percent: progress })}</p>`;
+      <p class="stat-note">${t('dash.weekProgress', { done: formatNumber(goalCurrentValue(goal, week.workouts, week.volume)), value: target, percent: progress })}</p>`;
   return `
     <div class="card">
       <div class="card-head">
@@ -31,7 +37,7 @@ function renderGoalCard(goal, workoutsThisWeek) {
       </div>
       <p class="list-item-title">${escapeHtml(goal.title)}</p>
       ${progressHtml}
-      <p class="stat-note">${t('dash.due', { date: formatDate(goal.due_date) })}</p>
+      ${goal.due_date ? `<p class="stat-note">${t('dash.due', { date: formatDate(goal.due_date) })}</p>` : ''}
     </div>`;
 }
 
@@ -63,7 +69,8 @@ export async function renderDashboard({ isCurrent }) {
   const thisWeek = workoutsInWeek(workouts);
   const setsThisWeek = thisWeek.reduce((sum, workout) => sum + setCount(workout), 0);
   const activeGoals = goals.filter((goal) => !goal.completed);
-  const mainGoal = activeGoals.find((goal) => goal.goal_type === 'workouts_per_week') ?? activeGoals[0];
+  const mainGoal = activeGoals.find((goal) => goal.goal_type !== 'custom') ?? activeGoals[0];
+  const load = loadSummary(workouts);
   const weeks = weeklyWorkoutCounts(workouts, 4);
 
   setView(`
@@ -86,6 +93,11 @@ export async function renderDashboard({ isCurrent }) {
           <p class="stat-value">${setsThisWeek}</p>
         </div>
         <div class="card">
+          <p class="stat-label">${t('dash.volumeWeek')}</p>
+          <p class="stat-value">${formatNumber(load.current.volume)} <small>kg</small></p>
+          <p class="stat-note">${loadNote(load)}</p>
+        </div>
+        <div class="card">
           <p class="stat-label">${t('dash.totalWorkouts')}</p>
           <p class="stat-value">${workouts.length}</p>
         </div>
@@ -96,7 +108,7 @@ export async function renderDashboard({ isCurrent }) {
       </div>
 
       <div class="grid grid-two" style="margin-top: 1rem">
-        ${renderGoalCard(mainGoal, thisWeek.length)}
+        ${renderGoalCard(mainGoal, load.current)}
         <div class="card">
           <div class="card-head">
             <h2>${t('dash.last4')}</h2>
