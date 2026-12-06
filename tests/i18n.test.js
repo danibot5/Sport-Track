@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CATEGORIES } from '../src/js/format.js';
 import { fetchExercises, fetchPlans } from '../src/js/api.js';
 import { getLang, localize, setLang, t, tn, TRANSLATIONS, tx } from '../src/js/i18n.js';
+import { muscleFigure, MUSCLES } from '../src/js/muscles.js';
 
 const rows = vi.hoisted(() => ({ current: [] }));
 
@@ -33,6 +34,7 @@ function usedKeys() {
     for (const match of text.matchAll(/data-i18n(?:-label)?="([\w.]+)"/g)) keys.add(match[1]);
   });
   CATEGORIES.forEach((id) => keys.add(`category.${id}`));
+  MUSCLES.forEach((muscle) => keys.add(`muscle.${muscle}`));
   ['workouts_per_week', 'weekly_volume', 'custom'].forEach((type) => keys.add(`goalType.${type}`));
   ['up', 'down', 'same', 'none'].forEach((trend) => keys.add(`load.${trend}`));
   ['all', 'active', 'completed'].forEach((filter) => keys.add(`goals.filter.${filter}`));
@@ -69,6 +71,16 @@ describe('i18n', () => {
     expect(t('missing.key')).toBe('missing.key');
     setLang('xx');
     expect(getLang()).toBe('bg');
+  });
+
+  it('draws every muscle and uses only known muscles in seed.sql and schema.sql', () => {
+    MUSCLES.forEach((muscle) => expect(muscleFigure([muscle]), muscle).toContain(`data-muscle="${muscle}" class="on"`));
+    expect(muscleFigure()).not.toContain('class="on"');
+    const seeded = [...readFileSync('database/seed.sql', 'utf8').matchAll(/'\{([\w,]+)\}'/g)].map((match) => match[1].split(','));
+    expect(seeded).toHaveLength(14);
+    expect(seeded.flat().filter((muscle) => !MUSCLES.includes(muscle))).toEqual([]);
+    const allowed = readFileSync('database/schema.sql', 'utf8').match(/muscles <@ array\[([^\]]+)\]/)[1].replaceAll("'", '').split(', ');
+    expect(allowed).toEqual(MUSCLES);
   });
 
   it('has an English text for every demo text in seed.sql', () => {

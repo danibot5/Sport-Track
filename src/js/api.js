@@ -30,27 +30,27 @@ export async function fetchExercises() {
   const exercises = unwrap(
     await supabase
       .from('exercises')
-      .select('id, user_id, name, category, uses_weight, created_at')
+      .select('id, user_id, name, category, uses_weight, muscles, created_at')
       .order('name')
   );
   return exercises.sort((a, b) => a.name.localeCompare(b.name, getLocale()));
 }
 
-export async function createExercise({ name, category, usesWeight }) {
+export async function createExercise({ name, category, usesWeight, muscles = [] }) {
   return unwrap(
     await supabase
       .from('exercises')
-      .insert({ user_id: getUser().id, name: name.trim(), category, uses_weight: usesWeight })
+      .insert({ user_id: getUser().id, name: name.trim(), category, uses_weight: usesWeight, muscles })
       .select()
       .single()
   );
 }
 
-export async function updateExercise(id, { name, category, usesWeight }) {
+export async function updateExercise(id, { name, category, usesWeight, muscles = [] }) {
   return unwrap(
     await supabase
       .from('exercises')
-      .update({ name: name.trim(), category, uses_weight: usesWeight })
+      .update({ name: name.trim(), category, uses_weight: usesWeight, muscles })
       .eq('id', id)
       .eq('user_id', getUser().id)
       .select()
