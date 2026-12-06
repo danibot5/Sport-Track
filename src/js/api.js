@@ -1,11 +1,12 @@
 import { supabase } from './supabaseClient.js';
 import { getUser } from './auth.js';
+import { getLocale, localize } from './i18n.js';
 
 function unwrap({ data, error }) {
   if (error) {
     throw error;
   }
-  return data;
+  return localize(data);
 }
 
 function byPosition(a, b) {
@@ -26,29 +27,30 @@ function textOrNull(value) {
 }
 
 export async function fetchExercises() {
-  return unwrap(
+  const exercises = unwrap(
     await supabase
       .from('exercises')
-      .select('id, user_id, name, category, uses_weight, created_at')
+      .select('id, user_id, name, category, uses_weight, muscles, created_at')
       .order('name')
   );
+  return exercises.sort((a, b) => a.name.localeCompare(b.name, getLocale()));
 }
 
-export async function createExercise({ name, category, usesWeight }) {
+export async function createExercise({ name, category, usesWeight, muscles = [] }) {
   return unwrap(
     await supabase
       .from('exercises')
-      .insert({ user_id: getUser().id, name: name.trim(), category, uses_weight: usesWeight })
+      .insert({ user_id: getUser().id, name: name.trim(), category, uses_weight: usesWeight, muscles })
       .select()
       .single()
   );
 }
 
-export async function updateExercise(id, { name, category, usesWeight }) {
+export async function updateExercise(id, { name, category, usesWeight, muscles = [] }) {
   return unwrap(
     await supabase
       .from('exercises')
-      .update({ name: name.trim(), category, uses_weight: usesWeight })
+      .update({ name: name.trim(), category, uses_weight: usesWeight, muscles })
       .eq('id', id)
       .eq('user_id', getUser().id)
       .select()
@@ -220,4 +222,30 @@ export async function fetchGoals() {
       .order('completed')
       .order('due_date', { ascending: true, nullsFirst: false })
   );
+}
+
+function goalRow({ title, goalType, targetValue, unit, dueDate }) {
+  return {
+    title: title.trim(),
+    goal_type: goalType,
+    target_value: Number(targetValue),
+    unit: unit.trim(),
+    due_date: textOrNull(dueDate)
+  };
+}
+
+export async function createGoal(goal) {
+  return unwrap(await supabase.from('goals').insert({ user_id: getUser().id, ...goalRow(goal) }).select().single());
+}
+
+export async function updateGoal(id, goal) {
+  return unwrap(await supabase.from('goals').update(goalRow(goal)).eq('id', id).select().single());
+}
+
+export async function setGoalCompleted(id, completed) {
+  return unwrap(await supabase.from('goals').update({ completed }).eq('id', id).select().single());
+}
+
+export async function deleteGoal(id) {
+  return unwrap(await supabase.from('goals').delete().eq('id', id));
 }

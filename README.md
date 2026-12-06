@@ -4,21 +4,23 @@
 
 ## Текущ етап
 
-**Седмица 2:** работещ прототип с вход и регистрация, навигация, адаптивен дизайн, превключвател на език BG / EN и 7 свързани таблици в Supabase с RLS политики и тестови данни.
+**Етап 3:** работещ основен сценарий с реални данни в Supabase. Има пълен CRUD за тренировки, планове, упражнения и цели, първа версия на собствения алгоритъм (обем, промяна спрямо миналата седмица, напредък към цел) и превод BG / EN на целия интерфейс. Отчети за Седмица 3: [Дани](docs/WEEK_3_REPORT_DANI.md), [Ники](docs/WEEK_3_REPORT_NIKI.md).
 
-Задачите по седмици са в [GitHub Issues](https://github.com/danibot5/Sport-Track/issues). Демо: https://danibot5.github.io/Sport-Track/ (работи със Supabase, след като се добавят GitHub secrets – виж [SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)).
+Задачите по седмици са в [GitHub Issues](https://github.com/danibot5/Sport-Track/issues). 
+
+**Публикувана версия:** https://sport-track-six.vercel.app (Vercel) · резервно копие: https://danibot5.github.io/Sport-Track/ (GitHub Pages)
 
 | Седмица | Резултат | Статус |
 | --- | --- | --- |
 | 1 | Проучване, план, спецификация, макети, ER диаграма, Issues | ✅ |
 | 2 | Начални екрани, навигация, SQL схема, RLS, тестови данни, BG / EN | ✅ |
-| 3 | CRUD операции, работещ MVP | ⏳ |
-| 4 | Собствен алгоритъм, графики, тестове | ⏳ |
+| 3 | CRUD операции, алгоритъм версия 1, работещ MVP | ✅ |
+| 4 | Надграждане на алгоритъма, графики, статистика | ⏳ |
 | 5 | Тестване, публикуване, презентация | ⏳ |
 
 ## Технологии
 
-HTML5, CSS3, JavaScript (ES6+ модули), [Vite](https://vite.dev), [Supabase](https://supabase.com) (PostgreSQL, Auth, RLS), [Vitest](https://vitest.dev), GitHub Actions и GitHub Pages. Chart.js ще бъде добавен в Седмица 4.
+HTML5, CSS3, JavaScript (ES6+ модули), [Vite](https://vite.dev), [Supabase](https://supabase.com) (PostgreSQL, Auth, RLS), [Vitest](https://vitest.dev), GitHub Actions, GitHub Pages и Vercel. Chart.js ще бъде добавен в Седмица 4.
 
 ## Бързо стартиране
 
@@ -54,6 +56,7 @@ npm run dev
 - [Списък с GitHub Issues](docs/GITHUB_ISSUES.md)
 - [Отчет за седмица 1](docs/WEEK_1_REPORT.md)
 - [Отчет за седмица 2](docs/WEEK_2_REPORT.md)
+- Отчет за седмица 3: [Дани](docs/WEEK_3_REPORT_DANI.md), [Ники](docs/WEEK_3_REPORT_NIKI.md)
 
 ## Структура
 

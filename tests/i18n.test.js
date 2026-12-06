@@ -1,8 +1,19 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CATEGORIES } from '../src/js/format.js';
-import { getLang, setLang, t, tn, TRANSLATIONS } from '../src/js/i18n.js';
+import { fetchExercises, fetchPlans } from '../src/js/api.js';
+import { getLang, localize, setLang, t, tn, TRANSLATIONS, tx } from '../src/js/i18n.js';
+import { muscleFigure, MUSCLES } from '../src/js/muscles.js';
+
+const rows = vi.hoisted(() => ({ current: [] }));
+
+vi.mock('../src/js/supabaseClient.js', () => {
+  const query = new Proxy({}, {
+    get: (target, name) => (name === 'then' ? (resolve) => resolve({ data: rows.current, error: null }) : () => query)
+  });
+  return { supabase: { from: () => query }, isConfigured: true };
+});
 
 function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -23,7 +34,10 @@ function usedKeys() {
     for (const match of text.matchAll(/data-i18n(?:-label)?="([\w.]+)"/g)) keys.add(match[1]);
   });
   CATEGORIES.forEach((id) => keys.add(`category.${id}`));
+  MUSCLES.forEach((muscle) => keys.add(`muscle.${muscle}`));
   ['workouts_per_week', 'weekly_volume', 'custom'].forEach((type) => keys.add(`goalType.${type}`));
+  ['up', 'down', 'same', 'none'].forEach((trend) => keys.add(`load.${trend}`));
+  ['all', 'active', 'completed'].forEach((filter) => keys.add(`goals.filter.${filter}`));
   ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress'].forEach((route) => keys.add(`nav.${route}`));
   return [...keys];
 }
@@ -57,5 +71,43 @@ describe('i18n', () => {
     expect(t('missing.key')).toBe('missing.key');
     setLang('xx');
     expect(getLang()).toBe('bg');
+  });
+
+  it('draws every muscle and uses only known muscles in seed.sql and schema.sql', () => {
+    MUSCLES.forEach((muscle) => expect(muscleFigure([muscle]), muscle).toContain(`data-muscle="${muscle}" class="on"`));
+    expect(muscleFigure()).not.toContain('class="on"');
+    const seeded = [...readFileSync('database/seed.sql', 'utf8').matchAll(/'\{([\w,]+)\}'/g)].map((match) => match[1].split(','));
+    expect(seeded).toHaveLength(14);
+    expect(seeded.flat().filter((muscle) => !MUSCLES.includes(muscle))).toEqual([]);
+    const allowed = readFileSync('database/schema.sql', 'utf8').match(/muscles <@ array\[([^\]]+)\]/)[1].replaceAll("'", '').split(', ');
+    expect(allowed).toEqual(MUSCLES);
+  });
+
+  it('has an English text for every demo text in seed.sql', () => {
+    const seed = readFileSync('database/seed.sql', 'utf8');
+    const texts = [...seed.matchAll(/'([^']*[А-Яа-я][^']*)'/g)].map((match) => match[1]).filter((text) => !text.includes('%'));
+    setLang('en');
+    expect(texts.length).toBeGreaterThan(20);
+    expect(texts.filter((text) => /[А-Яа-я]/.test(tx(text)))).toEqual([]);
+  });
+
+  it('translates stored texts in both directions and leaves the rest alone', () => {
+    setLang('en');
+    expect(tx('Лежанка')).toBe('Bench press');
+    expect(tx('Моя тренировка')).toBe('Моя тренировка');
+    expect(localize({ name: 'Кардио', unit: 'тренировки', plan_items: [{ exercise: { name: 'Планк' } }] }))
+      .toEqual({ name: 'Cardio', unit: 'тренировки', plan_items: [{ exercise: { name: 'Plank' } }] });
+    setLang('bg');
+    expect(tx('Bench press')).toBe('Лежанка');
+    expect(tx('Лежанка')).toBe('Лежанка');
+  });
+
+  it('returns database rows in the chosen language', async () => {
+    setLang('en');
+    rows.current = [{ id: 1, name: 'Цяло тяло А', description: 'Основна силова тренировка за начинаещи, 3 пъти седмично.', plan_items: [{ position: 1, exercise: { name: 'Клек с щанга' } }] }];
+    expect(JSON.stringify(await fetchPlans())).not.toMatch(/[А-Яа-я]/);
+    rows.current = [{ name: 'Клек с щанга' }, { name: 'Лежанка' }, { name: 'Бягане' }];
+    expect((await fetchExercises()).map((exercise) => exercise.name)).toEqual(['Barbell squat', 'Bench press', 'Running']);
+    setLang('bg');
   });
 });

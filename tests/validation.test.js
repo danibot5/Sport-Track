@@ -79,6 +79,13 @@ describe('validateExercise', () => {
   it('отхвърля име над 60 символа', () => {
     expect(validateExercise({ name: 'а'.repeat(61), category: 'cardio' }).errors.name).toBeDefined();
   });
+
+  it('rejects a name that is already taken, ignoring case and spaces', () => {
+    const taken = ['Лежанка', 'Bench press'];
+    expect(validateExercise({ name: ' лежанка ', category: 'strength' }, taken).errors.name).toBeDefined();
+    expect(validateExercise({ name: 'BENCH PRESS', category: 'strength' }, taken).errors.name).toBeDefined();
+    expect(validateExercise({ name: 'Лежанка с дъмбели', category: 'strength' }, taken).valid).toBe(true);
+  });
 });
 
 describe('validateWorkoutSet', () => {

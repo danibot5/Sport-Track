@@ -1,18 +1,18 @@
-insert into public.exercises (user_id, name, category, uses_weight) values
-  (null, 'Клек с щанга', 'strength', true),
-  (null, 'Лежанка', 'strength', true),
-  (null, 'Мъртва тяга', 'strength', true),
-  (null, 'Раменна преса с дъмбели', 'strength', true),
-  (null, 'Гребане с щанга', 'strength', true),
-  (null, 'Набирания', 'strength', false),
-  (null, 'Лицеви опори', 'strength', false),
-  (null, 'Напади', 'strength', true),
-  (null, 'Планк', 'other', false),
-  (null, 'Бягане', 'cardio', false),
-  (null, 'Колоездене', 'cardio', false),
-  (null, 'Въже за скачане', 'cardio', false),
-  (null, 'Разтягане на задно бедро', 'flexibility', false)
-on conflict do nothing;
+insert into public.exercises (user_id, name, category, uses_weight, muscles) values
+  (null, 'Клек с щанга', 'strength', true, '{quads,glutes,hamstrings}'),
+  (null, 'Лежанка', 'strength', true, '{chest,triceps,shoulders}'),
+  (null, 'Мъртва тяга', 'strength', true, '{hamstrings,glutes,lowerBack,traps}'),
+  (null, 'Раменна преса с дъмбели', 'strength', true, '{shoulders,triceps}'),
+  (null, 'Гребане с щанга', 'strength', true, '{back,traps,biceps}'),
+  (null, 'Набирания', 'strength', false, '{back,biceps,forearms}'),
+  (null, 'Лицеви опори', 'strength', false, '{chest,triceps,shoulders,abs}'),
+  (null, 'Напади', 'strength', true, '{quads,glutes}'),
+  (null, 'Планк', 'other', false, '{abs,lowerBack}'),
+  (null, 'Бягане', 'cardio', false, '{quads,hamstrings,calves}'),
+  (null, 'Колоездене', 'cardio', false, '{quads,glutes,calves}'),
+  (null, 'Въже за скачане', 'cardio', false, '{calves,shoulders}'),
+  (null, 'Разтягане на задно бедро', 'flexibility', false, '{hamstrings}')
+on conflict (lower(name)) where user_id is null do update set muscles = excluded.muscles;
 
 do $$
 declare
@@ -46,8 +46,8 @@ begin
   delete from public.plans where user_id = uid;
   delete from public.exercises where user_id = uid;
 
-  insert into public.exercises (user_id, name, category, uses_weight)
-  values (uid, 'Хвърляне на медицинска топка', 'strength', true)
+  insert into public.exercises (user_id, name, category, uses_weight, muscles)
+  values (uid, 'Хвърляне на медицинска топка', 'strength', true, '{abs,shoulders,chest}')
   returning id into own_exercise;
 
   insert into public.plans (user_id, name, description)

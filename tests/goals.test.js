@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toIsoDate } from '../src/js/format.js';
+
+const goals = [
+  { id: 'g1', title: '3 тренировки седмично', goal_type: 'workouts_per_week', target_value: 3, unit: 'тренировки', due_date: null, completed: false },
+  { id: 'g2', title: 'Обем 5000', goal_type: 'weekly_volume', target_value: 5000, unit: 'kg', due_date: null, completed: false },
+  { id: 'g3', title: 'Пробягай 5 km', goal_type: 'custom', target_value: 5, unit: 'km', due_date: null, completed: true }
+];
+const workouts = [
+  { id: 'w1', workout_date: toIsoDate(new Date()), workout_items: [{ repetitions: 10, weight_kg: 50, duration_minutes: null }] }
+];
+
+vi.mock('../src/js/api.js', () => ({
+  fetchGoals: vi.fn(async () => goals),
+  fetchWorkouts: vi.fn(async () => workouts),
+  createGoal: vi.fn(async () => ({ id: 'g4' })),
+  updateGoal: vi.fn(async () => ({ id: 'g1' })),
+  setGoalCompleted: vi.fn(async () => ({ id: 'g1' })),
+  deleteGoal: vi.fn(async () => null)
+}));
+vi.mock('../src/js/auth.js', () => ({ getUser: () => ({ id: 'u1' }), getDisplayName: () => 'Ани' }));
+
+const api = await import('../src/js/api.js');
+const { renderGoals } = await import('../src/js/views/goals.js');
+const { renderDashboard } = await import('../src/js/views/dashboard.js');
+
+const isCurrent = () => true;
+const form = () => document.querySelector('#goal-form');
+const submit = () => form().dispatchEvent(new Event('submit', { cancelable: true }));
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => {
+  document.body.innerHTML = '<main id="main"></main><div id="toast-region"></div>';
+  vi.clearAllMocks();
+  window.dispatchEvent(new Event('hashchange'));
+});
+
+describe('цели', () => {
+  it('показва целите с напредък, изчислен от тренировките тази седмица', async () => {
+    await renderGoals({ isCurrent });
+    const bars = [...document.querySelectorAll('#goal-list [role="progressbar"]')].map((bar) => bar.getAttribute('aria-valuenow'));
+    expect(bars).toEqual(['33', '10', '100']);
+    expect(document.querySelector('#goal-list').textContent).toContain('500 от 5');
+  });
+
+  it('не записва цел с празно заглавие и нулева стойност', async () => {
+    await renderGoals({ isCurrent });
+    form().elements.targetValue.value = '0';
+    submit();
+    await flush();
+    expect(api.createGoal).not.toHaveBeenCalled();
+    expect(form().querySelector('[data-error-for="title"]').textContent).not.toBe('');
+    expect(form().querySelector('[data-error-for="targetValue"]').textContent).not.toBe('');
+  });
+
+  it('създава цел и попълва мерната единица според вида', async () => {
+    await renderGoals({ isCurrent });
+    form().elements.title.value = 'Повече обем';
+    form().elements.goalType.value = 'weekly_volume';
+    form().elements.targetValue.value = '4000';
+    submit();
+    await flush();
+    expect(api.createGoal).toHaveBeenCalledWith(expect.objectContaining({ title: 'Повече обем', goalType: 'weekly_volume', targetValue: '4000', unit: 'kg' }));
+    expect(api.fetchGoals).toHaveBeenCalledTimes(2);
+  });
+
+  it('редактира избраната цел по нейния id', async () => {
+    await renderGoals({ isCurrent });
+    document.querySelector('[data-edit="g3"]').click();
+    expect(form().elements.title.value).toBe('Пробягай 5 km');
+    form().elements.title.value = 'Пробягай 10 km';
+    submit();
+    await flush();
+    expect(api.updateGoal).toHaveBeenCalledWith('g3', expect.objectContaining({ title: 'Пробягай 10 km', unit: 'km' }));
+    expect(api.createGoal).not.toHaveBeenCalled();
+  });
+
+  it('запазва режима на редакция при повторно изчертаване (смяна на езика)', async () => {
+    await renderGoals({ isCurrent });
+    document.querySelector('[data-edit="g3"]').click();
+    await renderGoals({ isCurrent });
+    expect(document.querySelector('[data-cancel-edit]').hidden).toBe(false);
+    submit();
+    await flush();
+    expect(api.updateGoal).toHaveBeenCalledWith('g3', expect.anything());
+  });
+
+  it('отбелязва цел като изпълнена', async () => {
+    await renderGoals({ isCurrent });
+    document.querySelector('[data-toggle="g1"]').click();
+    await flush();
+    expect(api.setGoalCompleted).toHaveBeenCalledWith('g1', true);
+  });
+
+  it('изтрива само след потвърждение', async () => {
+    await renderGoals({ isCurrent });
+    window.confirm = vi.fn(() => false);
+    document.querySelector('[data-delete="g2"]').click();
+    await flush();
+    expect(api.deleteGoal).not.toHaveBeenCalled();
+    window.confirm = vi.fn(() => true);
+    document.querySelector('[data-delete="g2"]').click();
+    await flush();
+    expect(api.deleteGoal).toHaveBeenCalledWith('g2');
+  });
+
+  it('филтрира по състояние', async () => {
+    await renderGoals({ isCurrent });
+    document.querySelector('[data-filter="completed"]').click();
+    expect(document.querySelectorAll('#goal-list .goal-item')).toHaveLength(1);
+    document.querySelector('[data-filter="all"]').click();
+    expect(document.querySelectorAll('#goal-list .goal-item')).toHaveLength(3);
+  });
+});
+
+describe('табло', () => {
+  it('показва обема за седмицата и сравнението с миналата от алгоритъма', async () => {
+    await renderDashboard({ isCurrent });
+    const text = document.querySelector('#main').textContent;
+    expect(text).toContain('Обем тази седмица');
+    expect(text).toContain('500');
+    expect(text).toContain('Няма база за сравнение');
+  });
+});

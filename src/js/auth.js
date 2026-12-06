@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient.js';
+import { tx } from './i18n.js';
 
 const state = {
   user: null,
@@ -14,7 +15,7 @@ export function getProfile() {
 }
 
 export function getDisplayName() {
-  return state.profile?.display_name ?? state.user?.email ?? '';
+  return tx(state.profile?.display_name) ?? state.user?.email ?? '';
 }
 
 export async function loadSession() {

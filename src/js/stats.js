@@ -38,16 +38,24 @@ export function weeklyWorkoutCounts(workouts, weeks = 8, today = new Date()) {
   return buckets;
 }
 
-export function goalProgress(goal, workoutsThisWeek) {
+export function goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek = 0) {
+  if (goal.goal_type === 'workouts_per_week') {
+    return workoutsThisWeek;
+  }
+  if (goal.goal_type === 'weekly_volume') {
+    return volumeThisWeek;
+  }
+  return null;
+}
+
+export function goalProgress(goal, workoutsThisWeek, volumeThisWeek = 0) {
   if (goal.completed) {
     return 100;
   }
-  if (goal.goal_type !== 'workouts_per_week') {
-    return null;
-  }
+  const current = goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek);
   const target = Number(goal.target_value);
-  if (!(target > 0)) {
+  if (current === null || !(target > 0)) {
     return null;
   }
-  return Math.min(100, Math.round((workoutsThisWeek / target) * 100));
+  return Math.min(100, Math.round((current / target) * 100));
 }
