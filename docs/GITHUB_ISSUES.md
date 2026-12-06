@@ -25,7 +25,7 @@
 
 | № | Заглавие | Отговорник | Готово когато | Статус |
 | --- | --- | --- | --- | --- |
-| [#15](https://github.com/danibot5/Sport-Track/issues/15) | Supabase проект и настройки на Auth | Ники | Проектът е създаден, тестовите акаунти demo@ и test2@ съществуват | ⏳ |
+| [#15](https://github.com/danibot5/Sport-Track/issues/15) | Supabase проект и настройки на Auth | Ники | Проектът е създаден, тестовите акаунти demo@ и test2@ съществуват | ✅ |
 | [#16](https://github.com/danibot5/Sport-Track/issues/16) | SQL схема с 7 таблици и ограничения | Ники | database/schema.sql се изпълнява без грешка | ✅ |
 | [#17](https://github.com/danibot5/Sport-Track/issues/17) | RLS политики и роли | Ники | Потребител не вижда и не променя чужди данни | ✅ |
 | [#18](https://github.com/danibot5/Sport-Track/issues/18) | Тестови данни | Ники | database/seed.sql създава демо данни | ✅ |
@@ -52,7 +52,7 @@
 | [#34](https://github.com/danibot5/Sport-Track/issues/34) | Редактиране на собствено упражнение | Ники | Име, категория и "с тежест" могат да се променят; общите упражнения са защитени | ⏳ |
 | [#35](https://github.com/danibot5/Sport-Track/issues/35) | Превод на останалите екрани и съобщенията за грешки (BG / EN) | Дани | Всички екрани, валидациите и съобщенията от Supabase се показват на избрания език | ✅ |
 | [#36](https://github.com/danibot5/Sport-Track/issues/36) | Демо данни за MVP и отчет за Седмица 3 | Дани, Ники | seed.sql покрива новите функции; WEEK_3_REPORT е попълнен; има commits от двамата | ⏳ |
-| [#56](https://github.com/danibot5/Sport-Track/issues/56) | Публикуване във Vercel (Етап 3) | Дани | Адресът във Vercel е проверен в частен прозорец и е записан в README и WEEK_3_REPORT | ⏳ |
+| [#56](https://github.com/danibot5/Sport-Track/issues/56) | Публикуване във Vercel (Етап 3) | Дани | Адресът във Vercel е проверен в частен прозорец и е записан в README и в двата отчета за Седмица 3 | ⏳ |
 
 ## Седмица 4
 
@@ -73,7 +73,7 @@
 | [#44](https://github.com/danibot5/Sport-Track/issues/44) | Проверка на сигурността и RLS с два акаунта | Ники | Документирано е, че test2 не вижда и не променя данните на demo | ⏳ |
 | [#45](https://github.com/danibot5/Sport-Track/issues/45) | Мобилен изглед и гранични случаи | Дани | Проверени ширини 375 px, 768 px и 1280 px; празни, много дълги и невалидни стойности | ⏳ |
 | [#46](https://github.com/danibot5/Sport-Track/issues/46) | Потребителско тестване с реални потребители | Дани, Ники | Поне 3 души са тествали; бележките и промените са в TESTS.md | ⏳ |
-| [#47](https://github.com/danibot5/Sport-Track/issues/47) | Публично демо в GitHub Pages | Ники | Добавени са GitHub secrets VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY; демото работи на danibot5.github.io/Sport-Track | ⏳ |
+| [#47](https://github.com/danibot5/Sport-Track/issues/47) | Публично демо в GitHub Pages | Ники | Добавени са GitHub secrets VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY; демото работи на danibot5.github.io/Sport-Track | ✅ |
 | [#48](https://github.com/danibot5/Sport-Track/issues/48) | Тестови акаунти за учителя | Ники | Има работещ демо акаунт с данни и празен акаунт; паролите се предават отделно | ⏳ |
 | [#49](https://github.com/danibot5/Sport-Track/issues/49) | Презентация 10–12 слайда | Дани | Презентацията е в presentation/ | ⏳ |
 | [#50](https://github.com/danibot5/Sport-Track/issues/50) | Финална документация | Дани, Ники | README, USER_GUIDE, TESTS, AI_USAGE и SOURCES са актуални; ограниченията са описани | ⏳ |

@@ -107,7 +107,7 @@ where id = (select id from auth.users where email = 'demo@sporttrack.test');
 5. Натиснете **Deploy**. При грешка отворете логовете на build-а, поправете причината и публикувайте отново.
 6. В Supabase отворете **Authentication → URL Configuration**. Сложете адреса от Vercel в **Site URL** и го добавете в **Redirect URLs** (заедно с `https://danibot5.github.io/Sport-Track/`).
 7. Отворете адреса в частен прозорец и проверете: вход с демо акаунта, нова тренировка, презареждане, BG / EN. Приложението ползва адреси с `#`, затова вътрешна страница като `/#/workouts` се презарежда без допълнителни настройки.
-8. Запишете адреса в `README.md` и `docs/WEEK_3_REPORT.md`. При всеки push в `main` Vercel публикува новата версия сам.
+8. Запишете адреса в `README.md`, `docs/WEEK_3_REPORT_DANI.md` и `docs/WEEK_3_REPORT_NIKI.md`. При всеки push в `main` Vercel публикува новата версия сам.
 
 ## 10. Публикуване в GitHub Pages
 
