@@ -1,11 +1,12 @@
 import { supabase } from './supabaseClient.js';
 import { getUser } from './auth.js';
+import { getLocale, localize } from './i18n.js';
 
 function unwrap({ data, error }) {
   if (error) {
     throw error;
   }
-  return data;
+  return localize(data);
 }
 
 function byPosition(a, b) {
@@ -26,12 +27,13 @@ function textOrNull(value) {
 }
 
 export async function fetchExercises() {
-  return unwrap(
+  const exercises = unwrap(
     await supabase
       .from('exercises')
       .select('id, user_id, name, category, uses_weight, created_at')
       .order('name')
   );
+  return exercises.sort((a, b) => a.name.localeCompare(b.name, getLocale()));
 }
 
 export async function createExercise({ name, category, usesWeight }) {

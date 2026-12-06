@@ -3,7 +3,7 @@ import { getDisplayName, getUser, loadProfile, loadSession, setSessionUser, sign
 import { navigate, resolveRoute } from './router.js';
 import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
 import { translateError } from './errors.js';
-import { getLang, setLang, t, translate } from './i18n.js';
+import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { renderLogin } from './views/login.js';
 import { renderRegister } from './views/register.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -128,7 +128,7 @@ function restoreForms(saved) {
       if (field?.type === 'checkbox') {
         field.checked = value;
       } else if (field) {
-        field.value = value;
+        field.value = tx(value);
       }
     });
   });
