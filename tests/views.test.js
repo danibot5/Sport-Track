@@ -111,6 +111,21 @@ describe('упражнения', () => {
     document.querySelector('[data-cancel-edit]').click();
   });
 
+  it('не създава упражнение с името на общо упражнение, но позволява редакция без смяна на името', async () => {
+    await renderExercises({ isCurrent });
+    const form = document.querySelector('#exercise-form');
+    api.createExercise.mockClear();
+    api.updateExercise.mockClear();
+    form.elements.name.value = 'клек с щанга';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(form.querySelector('[data-error-for="name"]').textContent).not.toBe('');
+    expect(api.createExercise).not.toHaveBeenCalled();
+
+    document.querySelector('[data-edit="own"]').click();
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(api.updateExercise).toHaveBeenCalledWith('own', expect.objectContaining({ name: 'Мое упражнение' })));
+  });
+
   it('запазва режима на редакция при повторно изчертаване (смяна на езика)', async () => {
     await renderExercises({ isCurrent });
     document.querySelector('[data-edit="own"]').click();

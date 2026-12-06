@@ -216,7 +216,8 @@ export async function renderExercises({ isCurrent }) {
       usesWeight: form.elements.usesWeight.checked,
       muscles: MUSCLES.filter((muscle) => form.elements[`muscle-${muscle}`].checked)
     };
-    const { valid, errors } = validateExercise(values);
+    const takenNames = exercises.filter((exercise) => exercise.id !== editingId).map((exercise) => exercise.name);
+    const { valid, errors } = validateExercise(values, takenNames);
     showFieldErrors(form, errors);
     setFormAlert(form, '');
     if (!valid) {

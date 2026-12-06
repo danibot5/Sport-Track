@@ -88,11 +88,14 @@ export function validateRegistration({ displayName, email, password, confirmPass
   return result(errors);
 }
 
-export function validateExercise({ name, category }) {
+export function validateExercise({ name, category }, takenNames = []) {
   const errors = {};
   const nameLength = textLength(name);
+  const sameName = (other) => other.trim().toLowerCase() === String(name ?? '').trim().toLowerCase();
   if (nameLength < 2 || nameLength > 60) {
     errors.name = t('val.exerciseName');
+  } else if (takenNames.some(sameName)) {
+    errors.name = t('err.duplicate');
   }
   if (!CATEGORIES.includes(category)) {
     errors.category = t('val.category');
