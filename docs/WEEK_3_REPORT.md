@@ -183,7 +183,7 @@
 
 **Мои задачи и Issues:** пълен превод BG / EN ([#35](https://github.com/danibot5/Sport-Track/issues/35)); CRUD за цели ([#31](https://github.com/danibot5/Sport-Track/issues/31)); натоварването на таблото ([#40](https://github.com/danibot5/Sport-Track/issues/40)); възстановяване и преглед на Supabase проекта; публикуване във Vercel.
 
-**Файлове и линкове към commits:** `src/js/lang/bg.js`, `src/js/lang/en.js`, `src/js/i18n.js` – [9aec8a6](https://github.com/danibot5/Sport-Track/commit/9aec8a6); `src/js/views/goals.js`, `src/js/views/dashboard.js`, `src/js/api.js`, `src/js/stats.js`, `tests/goals.test.js`, `docs/WEEK_3_REPORT.md` – ⏳ линк след commit.
+**Файлове и линкове към commits:** `src/js/lang/bg.js`, `src/js/lang/en.js`, `src/js/i18n.js` – [9aec8a6](https://github.com/danibot5/Sport-Track/commit/9aec8a6); `src/js/views/goals.js`, `src/js/views/dashboard.js`, `src/js/api.js`, `src/js/stats.js`, `tests/goals.test.js`, `docs/WEEK_3_REPORT.md` – [4a3efbf](https://github.com/danibot5/Sport-Track/commit/4a3efbf).
 
 **Мое решение и защо го избрах:**
 
