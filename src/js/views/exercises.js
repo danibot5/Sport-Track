@@ -9,6 +9,11 @@ import { validateExercise } from '../validation.js';
 const FILTERS = ['all', 'mine', ...CATEGORIES];
 
 let filter = 'all';
+let editingId = null;
+
+window.addEventListener('hashchange', () => {
+  editingId = null;
+});
 
 function sortByName(list) {
   return [...list].sort((a, b) => a.name.localeCompare(b.name, getLocale()));
@@ -122,7 +127,6 @@ export async function renderExercises({ isCurrent }) {
   const formTitle = main.querySelector('#exercise-form-title');
   const submitButton = form.querySelector('button[type="submit"]');
   const cancelButton = form.querySelector('[data-cancel-edit]');
-  let editingId = null;
 
   function setEditing(exercise) {
     editingId = exercise?.id ?? null;
@@ -220,5 +224,6 @@ export async function renderExercises({ isCurrent }) {
     }
   });
 
+  setEditing(exercises.find((exercise) => exercise.id === editingId) ?? null);
   refreshList();
 }

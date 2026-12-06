@@ -94,7 +94,22 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'demo@sporttrack.test');
 ```
 
-## 9. Публикуване в GitHub Pages (Седмица 5)
+## 9. Публикуване във Vercel (Етап 3)
+
+1. Влезте във https://vercel.com с GitHub акаунта, който има достъп до хранилището (безплатен план Hobby).
+2. **Add New → Project → Import** и изберете `danibot5/Sport-Track`.
+3. Vercel разпознава Vite сам. Проверете настройките: **Framework Preset:** Vite, **Build Command:** `npm run build`, **Output Directory:** `dist`, **Root Directory:** празно (коренът на хранилището).
+4. В **Environment Variables** добавете същите две стойности като в `.env`:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+   Тези променливи влизат в кода за браузъра и се виждат от всеки. Затова тук се слага само publishable ключът, никога `secret` / `service_role`.
+5. Натиснете **Deploy**. При грешка отворете логовете на build-а, поправете причината и публикувайте отново.
+6. В Supabase отворете **Authentication → URL Configuration**. Сложете адреса от Vercel в **Site URL** и го добавете в **Redirect URLs** (заедно с `https://danibot5.github.io/Sport-Track/`).
+7. Отворете адреса в частен прозорец и проверете: вход с демо акаунта, нова тренировка, презареждане, BG / EN. Приложението ползва адреси с `#`, затова вътрешна страница като `/#/workouts` се презарежда без допълнителни настройки.
+8. Запишете адреса в `README.md` и `docs/WEEK_3_REPORT.md`. При всеки push в `main` Vercel публикува новата версия сам.
+
+## 10. Публикуване в GitHub Pages
 
 1. GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
    - `VITE_SUPABASE_URL`
@@ -107,6 +122,7 @@ where id = (select id from auth.users where email = 'demo@sporttrack.test');
 | Симптом | Решение |
 | --- | --- |
 | „Липсва връзка със Supabase“ | Няма `.env` или е попълнен грешно. Рестартирайте `npm run dev` след промяна. |
+| „Няма връзка със сървъра“ при вход, въпреки че има интернет | Безплатните Supabase проекти спират след около седмица без заявки. Отворете проекта в https://supabase.com/dashboard и натиснете **Restore project**. След няколко минути работи отново, а данните са запазени. |
 | „Възникна неочаквана грешка“ или „Грешен адрес на Supabase“ при вход | `VITE_SUPABASE_URL` трябва да е само `https://xxxx.supabase.co`, без `/rest/v1/` накрая. Натиснете F12 → Console за пълния текст на грешката. |
 | „Грешен имейл или парола“ | Проверете акаунта в Authentication → Users и дали е потвърден. |
 | „Имейлът не е потвърден“ | Изключете Confirm email (стъпка 3) или потвърдете потребителя ръчно. |

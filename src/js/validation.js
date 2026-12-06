@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { CATEGORIES } from './format.js';
+import { CATEGORIES, GOAL_TYPES } from './format.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -128,8 +128,11 @@ export function validateWorkoutSet({ repetitions, weightKg, durationMinutes }) {
   return result(errors);
 }
 
-export function validateGoal({ title, targetValue, unit, dueDate }, today = new Date()) {
+export function validateGoal({ title, goalType = 'custom', targetValue, unit, dueDate }, today = new Date()) {
   const errors = {};
+  if (!GOAL_TYPES.includes(goalType)) {
+    errors.goalType = t('val.goalType');
+  }
   const titleLength = textLength(title);
   if (titleLength < 2 || titleLength > 80) {
     errors.title = t('val.goalTitle');

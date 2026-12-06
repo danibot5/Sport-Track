@@ -52,6 +52,14 @@ describe('stats', () => {
     expect(goalProgress(goal, 5)).toBe(100);
     expect(goalProgress({ ...goal, goal_type: 'custom' }, 2)).toBeNull();
   });
+
+  it('изчислява напредък към цел за седмичен обем от резултата на алгоритъма', () => {
+    const goal = { goal_type: 'weekly_volume', target_value: 5000, completed: false };
+    expect(goalProgress(goal, 2, 2505)).toBe(50);
+    expect(goalProgress(goal, 2, 9000)).toBe(100);
+    expect(goalProgress(goal, 2)).toBe(0);
+    expect(goalProgress({ ...goal, completed: true }, 0, 0)).toBe(100);
+  });
 });
 
 describe('translateError', () => {

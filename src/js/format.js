@@ -1,6 +1,7 @@
 import { getLocale } from './i18n.js';
 
 export const CATEGORIES = ['strength', 'cardio', 'flexibility', 'other'];
+export const GOAL_TYPES = ['workouts_per_week', 'weekly_volume', 'custom'];
 
 export function parseIsoDate(value) {
   const [year, month, day] = String(value).split('-').map(Number);

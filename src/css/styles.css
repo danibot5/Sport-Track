@@ -329,6 +329,12 @@ img {
   margin: 0.15rem 0 0;
 }
 
+.stat-value small {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
 .stat-note {
   font-size: 0.8rem;
   color: var(--color-muted);
@@ -887,6 +893,22 @@ th {
 .error-page {
   max-width: 560px;
   margin: 0 auto;
+}
+
+.goal-item {
+  align-items: flex-start;
+}
+
+.goal-item .list-item-main {
+  flex: 1;
+}
+
+.goal-item .item-actions {
+  margin-top: 0.6rem;
+}
+
+#goal-form:not(:has(#goal-type option[value="custom"]:checked)) .goal-unit-field {
+  display: none;
 }
 
 @media (max-width: 720px) {

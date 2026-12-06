@@ -221,3 +221,29 @@ export async function fetchGoals() {
       .order('due_date', { ascending: true, nullsFirst: false })
   );
 }
+
+function goalRow({ title, goalType, targetValue, unit, dueDate }) {
+  return {
+    title: title.trim(),
+    goal_type: goalType,
+    target_value: Number(targetValue),
+    unit: unit.trim(),
+    due_date: textOrNull(dueDate)
+  };
+}
+
+export async function createGoal(goal) {
+  return unwrap(await supabase.from('goals').insert({ user_id: getUser().id, ...goalRow(goal) }).select().single());
+}
+
+export async function updateGoal(id, goal) {
+  return unwrap(await supabase.from('goals').update(goalRow(goal)).eq('id', id).select().single());
+}
+
+export async function setGoalCompleted(id, completed) {
+  return unwrap(await supabase.from('goals').update({ completed }).eq('id', id).select().single());
+}
+
+export async function deleteGoal(id) {
+  return unwrap(await supabase.from('goals').delete().eq('id', id));
+}
