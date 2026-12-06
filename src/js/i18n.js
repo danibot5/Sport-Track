@@ -1,10 +1,14 @@
 import bg from './lang/bg.js';
 import en from './lang/en.js';
+import content from './lang/content.js';
 
 export const TRANSLATIONS = { bg, en };
 
 const LOCALES = { bg: 'bg-BG', en: 'en-GB' };
 const STORAGE_KEY = 'sporttrack-lang';
+const TO_EN = new Map(content);
+const TO_BG = new Map(content.map(([bgText, enText]) => [enText, bgText]));
+const TEXT_FIELDS = ['name', 'title', 'description', 'notes'];
 
 function readStoredLang() {
   try {
@@ -31,6 +35,25 @@ export function t(key, params = {}) {
 
 export function tn(key, count) {
   return t(`${key}.${count === 1 ? 'one' : 'many'}`, { n: count });
+}
+
+export function tx(text) {
+  return (currentLang === 'en' ? TO_EN : TO_BG).get(text) ?? text;
+}
+
+export function localize(data) {
+  if (Array.isArray(data)) {
+    data.forEach(localize);
+  } else if (data && typeof data === 'object') {
+    Object.entries(data).forEach(([key, value]) => {
+      if (typeof value === 'string' && TEXT_FIELDS.includes(key)) {
+        data[key] = tx(value);
+      } else {
+        localize(value);
+      }
+    });
+  }
+  return data;
 }
 
 export function translate(root = document) {
