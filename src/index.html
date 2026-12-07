@@ -8,6 +8,15 @@
   <title>SportTrack</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Задаваме темата преди първото изрисуване, за да няма проблясване.
+    try {
+      var savedTheme = localStorage.getItem('sporttrack-theme');
+      document.documentElement.dataset.theme = savedTheme === 'light' || savedTheme === 'dark'
+        ? savedTheme
+        : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="common.skip">Към съдържанието</a>
@@ -30,6 +39,7 @@
         <a href="#/progress" data-route="progress" data-i18n="nav.progress">Прогрес</a>
         <div class="nav-user">
           <span class="nav-user-name" id="nav-user-name"></span>
+          <button class="btn btn-ghost btn-small theme-toggle" type="button" data-theme-toggle>☾</button>
           <button class="btn btn-ghost btn-small" type="button" aria-label="Switch to English" data-lang-toggle data-i18n="lang.switch" data-i18n-label="lang.switchLabel">EN</button>
           <button class="btn btn-ghost btn-small" id="logout-btn" type="button" data-i18n="nav.logout">Изход</button>
         </div>

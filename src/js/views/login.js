@@ -3,14 +3,14 @@ import { signIn } from '../auth.js';
 import { translateError } from '../errors.js';
 import { t } from '../i18n.js';
 import { navigate } from '../router.js';
-import { langToggle, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { authTools, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateLogin } from '../validation.js';
 
 export async function renderLogin() {
   const main = setView(`
     <section class="auth-wrap">
       <div class="card auth-card">
-        ${langToggle()}
+        ${authTools()}
         <a class="brand" href="#/login">${logo()}<span>SportTrack</span></a>
         <h1>${t('nav.login')}</h1>
         <p class="auth-intro">${t('login.intro')}</p>

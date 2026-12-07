@@ -4,6 +4,7 @@ import { navigate, resolveRoute } from './router.js';
 import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
 import { translateError } from './errors.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
+import { initTheme, toggleTheme, updateThemeToggles } from './theme.js';
 import { renderLogin } from './views/login.js';
 import { renderRegister } from './views/register.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -138,6 +139,7 @@ async function switchLanguage() {
   const forms = readForms();
   setLang(getLang() === 'bg' ? 'en' : 'bg');
   translate();
+  updateThemeToggles();
   if (isConfigured) {
     await router();
   } else {
@@ -149,10 +151,14 @@ async function switchLanguage() {
 async function start() {
   setLang(getLang());
   translate();
+  initTheme();
   bindErrorHandlers();
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-lang-toggle]')) {
       switchLanguage();
+    }
+    if (event.target.closest('[data-theme-toggle]')) {
+      toggleTheme();
     }
   });
 

@@ -1,11 +1,11 @@
 import { t } from '../i18n.js';
-import { langToggle, setView } from '../ui.js';
+import { authTools, setView } from '../ui.js';
 
 export function renderSetupNotice() {
   setView(`
     <section class="auth-wrap">
       <div class="card auth-card">
-        ${langToggle()}
+        ${authTools()}
         <h1>${t('setup.title')}</h1>
         <p>${t('setup.text')}</p>
         <ol>

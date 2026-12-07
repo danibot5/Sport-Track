@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { themeToggle } from './theme.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -17,6 +18,11 @@ export function setView(html) {
 
 export function langToggle() {
   return `<button class="btn btn-ghost btn-small lang-toggle" type="button" data-lang-toggle aria-label="${t('lang.switchLabel')}">${t('lang.switch')}</button>`;
+}
+
+// Бутоните за тема и език в горния десен ъгъл на страниците за вход/регистрация.
+export function authTools() {
+  return `<div class="auth-tools">${themeToggle()}${langToggle()}</div>`;
 }
 
 export function showLoading() {
