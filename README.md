@@ -45,6 +45,7 @@ npm run dev
 
 - [Проучване](docs/RESEARCH.md)
 - [План на проекта](docs/PROJECT_PLAN.md)
+- [Алгоритъм](docs/ALGORITHM.md)
 - [Продуктова спецификация](docs/PRODUCT_SPEC.md)
 - [ER диаграма и RLS политики](docs/ER_DIAGRAM.md)
 - [Макети](docs/mockups/index.html)
