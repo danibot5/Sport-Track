@@ -1,6 +1,8 @@
 export default {
   'lang.switch': 'BG',
   'lang.switchLabel': 'Превключи на български',
+  'theme.toDark': 'Switch to dark mode',
+  'theme.toLight': 'Switch to light mode',
 
   'common.loading': 'Loading…',
   'common.wait': 'Please wait…',

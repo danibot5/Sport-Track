@@ -1,6 +1,8 @@
 export default {
   'lang.switch': 'EN',
   'lang.switchLabel': 'Switch to English',
+  'theme.toDark': 'Превключи на тъмен режим',
+  'theme.toLight': 'Превключи на светъл режим',
 
   'common.loading': 'Зареждане…',
   'common.wait': 'Моля, изчакайте…',
