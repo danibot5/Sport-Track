@@ -55,15 +55,16 @@ export function muscleCard(muscles) {
     </div>`;
 }
 
-export function muscleFigure(active = [], levels = {}) {
+export function muscleFigure(active = [], levels = {}, interactive = false) {
   const mark = (name) => {
+    const control = interactive ? ` role="button" tabindex="0" aria-label="${t(`muscle.${name}`)}" aria-pressed="${active.includes(name)}"` : '';
     if (active.includes(name)) {
-      return ' class="on"';
+      return ` class="on"${control}`;
     }
-    return levels[name] ? ` data-level="${levels[name]}"` : '';
+    return (levels[name] ? ` data-level="${levels[name]}"` : '') + control;
   };
   const view = (muscles, x) => `<g transform="translate(${x} 0)">${BODY}${Object.entries(muscles)
     .map(([name, shapes]) => `<g data-muscle="${name}"${mark(name)}>${mirrored(shapes)}</g>`)
     .join('')}</g>`;
-  return `<svg class="muscle-map" viewBox="0 0 160 200" aria-hidden="true">${view(FRONT, 40)}${view(BACK, 120)}</svg>`;
+  return `<svg class="muscle-map${interactive ? ' is-interactive' : ''}" viewBox="0 0 160 200"${interactive ? '' : ' aria-hidden="true"'}>${view(FRONT, 40)}${view(BACK, 120)}</svg>`;
 }

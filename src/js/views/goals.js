@@ -5,6 +5,7 @@ import { formatDate, formatNumber, GOAL_TYPES } from '../format.js';
 import { t } from '../i18n.js';
 import { bestWeightFor, goalCurrentValue, goalProgress } from '../stats.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { progressRing } from '../graphics.js';
 import { validateGoal } from '../validation.js';
 
 const FILTERS = ['all', 'active', 'completed'];
@@ -53,6 +54,7 @@ function renderGoal(goal, { week, workouts, exercises }) {
   }
   return `
     <li class="list-item goal-item">
+      ${progressRing(progress, t('dash.goalProgress'))}
       <div class="list-item-main">
         <div class="goal-head">
           <p class="list-item-title">${escapeHtml(goal.title)}</p>
@@ -61,10 +63,7 @@ function renderGoal(goal, { week, workouts, exercises }) {
             : `<span class="badge badge-primary">${t('goals.active')}</span>`}
         </div>
         <p class="list-item-meta">${meta.join(' · ')}</p>
-        ${progress === null ? '' : `
-          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="${t('dash.goalProgress')}">
-            <div class="progress-bar" style="width: ${progress}%"></div>
-          </div>`}
+
         ${goal.completed || current === null ? '' : `
           <p class="stat-note">${t(goal.goal_type === 'exercise_weight' ? 'goals.recordProgress' : 'dash.weekProgress', { done: formatNumber(current), value: goalTarget(goal), percent: progress })}</p>`}
         <div class="item-actions">

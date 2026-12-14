@@ -8,6 +8,7 @@ import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
 import { groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
 import { restTimer } from '../timer.js';
+import { celebrate } from '../celebrate.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
@@ -440,10 +441,15 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
         workout_date: current.workoutDate,
         workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
       });
-      if (records.length > 0) {
-        const list = records.slice(0, 3).map((record) => `${exercises.find((item) => item.id === record.exerciseId)?.name ?? ''} – ${recordValue(record.key, record.value)}`).join(', ');
-        showToast(t('records.new', { list }), 'success');
-      }
+      celebrate(records.slice(0, 3).map((record) => {
+        const exercise = exercises.find((item) => item.id === record.exerciseId);
+        return {
+          name: exercise?.name ?? '',
+          value: recordValue(record.key, record.value),
+          previous: record.previous ? recordValue(record.key, record.previous) : '',
+          muscles: exercise?.muscles ?? []
+        };
+      }));
       const savedWorkout = {
         id: saved.id,
         workout_date: current.workoutDate,
