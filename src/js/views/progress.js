@@ -1,7 +1,7 @@
-import { fetchExercises, fetchWorkouts } from '../api.js';
-import { exerciseSessions, personalRecords, weeklyLoad } from '../algorithm.js';
-import { formatDate, formatNumber, formatShortDate } from '../format.js';
-import { t } from '../i18n.js';
+import { fetchExercises, fetchGoals, fetchWorkouts } from '../api.js';
+import { activityCalendar, exerciseSessions, personalRecords, weekStreak, weeklyLoad } from '../algorithm.js';
+import { formatDate, formatNumber, formatShortDate, formatWeekday, parseIsoDate } from '../format.js';
+import { t, tn } from '../i18n.js';
 import { recordValue } from '../stats.js';
 import { escapeHtml, setView } from '../ui.js';
 
@@ -48,13 +48,29 @@ function renderRecords(rows) {
     </div>`;
 }
 
+function renderCalendar(weeks) {
+  const days = weeks.flat().filter((day) => day.count > 0).length;
+  const labels = weeks[0].map((day, index) => (index % 2 === 0 ? formatWeekday(parseIsoDate(day.iso)) : ''));
+  return `
+    <div class="calendar" role="img" aria-label="${t('progress.calendarLabel', { n: days })}">
+      <div class="calendar-labels" aria-hidden="true">${labels.map((label) => `<span>${label}</span>`).join('')}</div>
+      ${weeks.map((week) => `
+        <div class="calendar-week">
+          ${week.map((day) => `<span class="calendar-day${day.future ? ' is-future' : ''}" data-count="${Math.min(day.count, 2)}" title="${formatDate(day.iso)}: ${tn('plural.workouts', day.count)}"></span>`).join('')}
+        </div>`).join('')}
+    </div>`;
+}
+
 export async function renderProgress({ isCurrent }) {
-  const [workouts, exercises] = await Promise.all([fetchWorkouts(), fetchExercises()]);
+  const [workouts, exercises, goals] = await Promise.all([fetchWorkouts(), fetchExercises(), fetchGoals()]);
   if (!isCurrent()) {
     return;
   }
   const weeks = weeklyLoad(workouts, 8);
   const rows = [...weeks].reverse();
+  const weeklyGoal = goals.find((goal) => !goal.completed && goal.goal_type === 'workouts_per_week');
+  const target = Math.max(1, Math.floor(Number(weeklyGoal?.target_value)) || 1);
+  const streak = weekStreak(workouts, target);
 
   const main = setView(`
     <section>
@@ -62,6 +78,18 @@ export async function renderProgress({ isCurrent }) {
         <div>
           <h1>${t('nav.progress')}</h1>
           <p>${t('progress.subtitle')}</p>
+        </div>
+      </div>
+
+      <div class="card consistency">
+        <div class="card-head"><h2>${t('progress.consistency')}</h2></div>
+        <div class="consistency-body">
+          <div class="score">
+            <span class="score-label">${t('progress.streak')}</span>
+            <span class="score-value">${streak} <small>${t('progress.weeks')}</small></span>
+            <span class="score-note">${t('progress.streakRule', { n: target })}</span>
+          </div>
+          ${renderCalendar(activityCalendar(workouts, 12))}
         </div>
       </div>
 

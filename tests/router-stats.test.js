@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseHash, resolveRoute } from '../src/js/router.js';
-import { goalProgress, groupByWeek, weekDays, workoutLoad } from '../src/js/stats.js';
+import { bestWeightFor, goalProgress, groupByWeek, reachedExerciseGoals, weekDays, workoutLoad } from '../src/js/stats.js';
+import { workoutsCsv } from '../src/js/export.js';
+import { formatSeconds } from '../src/js/timer.js';
 import { translateError } from '../src/js/errors.js';
 import { toIsoDate } from '../src/js/format.js';
 import { isValidConfig, normalizeSupabaseUrl } from '../src/js/config.js';
@@ -109,5 +111,32 @@ describe('config', () => {
     expect(isValidConfig('https://your-project-ref.supabase.co', 'x')).toBe(false);
     expect(isValidConfig('https://abc.supabase.co', '')).toBe(false);
     expect(isValidConfig('abc.supabase.co', 'x')).toBe(false);
+  });
+});
+
+describe('цели по упражнение, CSV и таймер', () => {
+  const workouts = [
+    { id: 'w1', title: 'Сила; тежко', workout_date: '2026-12-10', rpe: 8, workout_items: [{ exercise_id: 'squat', set_number: 1, repetitions: 5, weight_kg: 62.5, duration_minutes: null }] },
+    { id: 'w0', title: 'Начало', workout_date: '2026-12-01', rpe: null, workout_items: [{ exercise_id: 'run', set_number: 1, repetitions: null, weight_kg: null, duration_minutes: 20 }] }
+  ];
+  const goal = { goal_type: 'exercise_weight', exercise_id: 'squat', target_value: 60, completed: false };
+
+  it('взима най-голямата тежест за целта и я брои като изпълнена', () => {
+    expect(bestWeightFor(goal, workouts)).toBe(62.5);
+    expect(goalProgress({ ...goal, target_value: 125 }, 0, 0, 62.5)).toBe(50);
+    expect(reachedExerciseGoals([goal, { ...goal, target_value: 70 }, { ...goal, completed: true }], workouts)).toEqual([goal]);
+  });
+
+  it('прави CSV за Excel: BOM, точка и запетая, кавички и подредба по дата', () => {
+    const csv = workoutsCsv(workouts, [{ id: 'squat', name: 'Клек с щанга' }, { id: 'run', name: 'Бягане' }]);
+    const lines = csv.split('\r\n');
+    expect(csv.startsWith('\ufeff')).toBe(true);
+    expect(lines[0]).toBe('\ufeffДата;Заглавие;Упражнение;Серия;Повторения;Тежест (kg);Минути;' + lines[0].split(';')[7]);
+    expect(lines[1]).toBe('2026-12-01;Начало;Бягане;1;;;20;');
+    expect(lines[2]).toBe('2026-12-10;"Сила; тежко";Клек с щанга;1;5;62,5;;8');
+  });
+
+  it('показва секундите като минути и секунди', () => {
+    expect([0, 59, 60, 90, 180].map(formatSeconds)).toEqual(['0:00', '0:59', '1:00', '1:30', '3:00']);
   });
 });

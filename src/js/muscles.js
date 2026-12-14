@@ -55,9 +55,15 @@ export function muscleCard(muscles) {
     </div>`;
 }
 
-export function muscleFigure(active = []) {
+export function muscleFigure(active = [], levels = {}) {
+  const mark = (name) => {
+    if (active.includes(name)) {
+      return ' class="on"';
+    }
+    return levels[name] ? ` data-level="${levels[name]}"` : '';
+  };
   const view = (muscles, x) => `<g transform="translate(${x} 0)">${BODY}${Object.entries(muscles)
-    .map(([name, shapes]) => `<g data-muscle="${name}"${active.includes(name) ? ' class="on"' : ''}>${mirrored(shapes)}</g>`)
+    .map(([name, shapes]) => `<g data-muscle="${name}"${mark(name)}>${mirrored(shapes)}</g>`)
     .join('')}</g>`;
   return `<svg class="muscle-map" viewBox="0 0 160 200" aria-hidden="true">${view(FRONT, 40)}${view(BACK, 120)}</svg>`;
 }

@@ -319,6 +319,26 @@ td {
   gap: 0.6rem;
 }
 
+.nav-user-link {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-radius: var(--radius-small);
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav-user-link:hover {
+  background: var(--color-sidebar-hover);
+  color: inherit;
+}
+
+.nav-user-link small {
+  color: var(--color-sidebar-muted);
+  font-size: 0.8125rem;
+}
+
 .nav-user-name {
   font-weight: 600;
   color: #ffffff;
@@ -474,6 +494,11 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
 
 .grid > .card + .card {
   margin-top: 0;
+}
+
+.grid + .card,
+.card + .grid {
+  margin-top: 1.25rem;
 }
 
 .card-head {
@@ -796,7 +821,8 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   }
 }
 
-#goal-form:not(:has(#goal-type option[value="custom"]:checked)) .goal-unit-field {
+#goal-form:not(:has(#goal-type option[value="custom"]:checked)) .goal-unit-field,
+#goal-form:not(:has(#goal-type option[value="exercise_weight"]:checked)) .goal-exercise-field {
   display: none;
 }
 
@@ -1565,6 +1591,178 @@ td a {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Consistency calendar and muscle balance */
+
+.consistency-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.consistency-body .score {
+  padding: 0;
+}
+
+.calendar {
+  display: flex;
+  gap: 4px;
+}
+
+.calendar-labels,
+.calendar-week {
+  display: grid;
+  grid-template-rows: repeat(7, 16px);
+  gap: 4px;
+}
+
+.calendar-labels span {
+  font-size: 0.6875rem;
+  line-height: 16px;
+  color: var(--color-muted);
+  padding-right: 0.25rem;
+}
+
+.calendar-day {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.calendar-day[data-count="1"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-primary) 55%, var(--color-surface));
+}
+
+.calendar-day[data-count="2"] {
+  border-color: transparent;
+  background: var(--gradient-primary);
+}
+
+.calendar-day.is-future {
+  opacity: 0.35;
+}
+
+.muscle-map [data-muscle][data-level="1"] {
+  fill: color-mix(in srgb, var(--muscle-on) 35%, var(--color-border));
+}
+
+.muscle-map [data-muscle][data-level="2"] {
+  fill: color-mix(in srgb, var(--muscle-on) 65%, var(--color-border));
+}
+
+.muscle-map [data-muscle][data-level="3"] {
+  fill: var(--muscle-on);
+}
+
+.muscle-week-body {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.muscle-week-body .muscle-map {
+  width: 8rem;
+}
+
+.level-legend {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.875rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.level-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.swatch[data-level="1"] {
+  background: color-mix(in srgb, var(--muscle-on) 35%, var(--color-border));
+}
+
+.swatch[data-level="2"] {
+  background: color-mix(in srgb, var(--muscle-on) 65%, var(--color-border));
+}
+
+.swatch[data-level="3"] {
+  background: var(--muscle-on);
+}
+
+.muscle-list-muted li {
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
+}
+
+/* Rest timer, profile */
+
+.field-narrow {
+  max-width: 22rem;
+}
+
+.rest-timer {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.rest-label {
+  margin-right: 0.25rem;
+  font-weight: 650;
+}
+
+.rest-time {
+  min-width: 3.5rem;
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+  text-align: right;
+}
+
+.weight-form {
+  grid-template-columns: minmax(0, 12rem) minmax(0, 10rem) auto;
+  align-items: start;
+  margin-bottom: 0.5rem;
+}
+
+.weight-form .alert {
+  grid-column: 1 / -1;
+}
+
+.weight-form .form-actions {
+  padding-top: 1.75rem;
+}
+
+.chart-box-small {
+  height: 12rem;
+  margin: 1rem 0;
+}
+
 /* Workout log */
 
 .week-group + .week-group {
@@ -1825,6 +2023,19 @@ td a {
 
   .start-steps {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .weight-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .weight-form .form-actions {
+    padding-top: 0;
+  }
+
+  .muscle-week-body {
+    flex-direction: column;
+    align-items: center;
   }
 
   .form-row {

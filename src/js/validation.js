@@ -131,10 +131,13 @@ export function validateWorkoutSet({ repetitions, weightKg, durationMinutes }) {
   return result(errors);
 }
 
-export function validateGoal({ title, goalType = 'custom', targetValue, unit, dueDate }, today = new Date()) {
+export function validateGoal({ title, goalType = 'custom', exerciseId, targetValue, unit, dueDate }, today = new Date()) {
   const errors = {};
   if (!GOAL_TYPES.includes(goalType)) {
     errors.goalType = t('val.goalType');
+  }
+  if (goalType === 'exercise_weight' && isBlank(exerciseId)) {
+    errors.exerciseId = t('val.goalExercise');
   }
   const titleLength = textLength(title);
   if (titleLength < 2 || titleLength > 80) {
@@ -173,6 +176,34 @@ function isValidIsoDate(value) {
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(year, month - 1, day);
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
+export function validateProfile({ displayName }) {
+  const errors = {};
+  const nameLength = textLength(displayName);
+  if (nameLength < 2 || nameLength > 50) {
+    errors.displayName = t('val.displayName');
+  }
+  return result(errors);
+}
+
+export function validateBodyWeight({ measuredOn, weightKg }, today = new Date()) {
+  const errors = {};
+  if (isBlank(weightKg)) {
+    errors.weightKg = t('val.weightRequired');
+  } else {
+    const error = checkNumber(weightKg, { min: 20, max: 400 });
+    if (error) {
+      errors.weightKg = error;
+    }
+  }
+  const date = new Date(`${measuredOn}T00:00:00`);
+  if (isBlank(measuredOn) || Number.isNaN(date.getTime())) {
+    errors.measuredOn = t('val.dateInvalid');
+  } else if (date > today) {
+    errors.measuredOn = t('val.dateFuture');
+  }
+  return result(errors);
 }
 
 export function validateWorkout({ title, workoutDate, notes, sets = [] }) {

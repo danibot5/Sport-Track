@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   validateEmail,
   validateExercise,
+  validateBodyWeight,
   validateGoal,
+  validateProfile,
   validateLogin,
   validatePlan,
   validatePlanItem,
@@ -165,5 +167,27 @@ describe('validatePlan', () => {
   it('изисква повторения или минути за упражнение в план', () => {
     expect(validatePlanItem({ exerciseId: 'e1', targetSets: '3' }).errors.targetReps).toBe('Въведете повторения или продължителност.');
     expect(validatePlanItem({ exerciseId: 'e1', targetSets: '1', targetDurationMinutes: '20' }).valid).toBe(true);
+  });
+});
+
+describe('нови проверки', () => {
+  const today = new Date(2026, 11, 14);
+
+  it('изисква упражнение за цел „Тежест на упражнение“', () => {
+    const goal = { title: 'Клек 100 kg', goalType: 'exercise_weight', targetValue: '100', unit: 'kg' };
+    expect(validateGoal(goal, today).errors.exerciseId).toBeDefined();
+    expect(validateGoal({ ...goal, exerciseId: 'squat' }, today).valid).toBe(true);
+  });
+
+  it('проверява телесното тегло и датата му', () => {
+    expect(validateBodyWeight({ measuredOn: '2026-12-14', weightKg: '72.5' }, today).valid).toBe(true);
+    expect(validateBodyWeight({ measuredOn: '2026-12-14', weightKg: '' }, today).errors.weightKg).toBeDefined();
+    expect(validateBodyWeight({ measuredOn: '2026-12-14', weightKg: '5' }, today).errors.weightKg).toBeDefined();
+    expect(validateBodyWeight({ measuredOn: '2026-12-20', weightKg: '72' }, today).errors.measuredOn).toBeDefined();
+  });
+
+  it('проверява името в профила', () => {
+    expect(validateProfile({ displayName: 'Дани' }).valid).toBe(true);
+    expect(validateProfile({ displayName: ' a ' }).errors.displayName).toBeDefined();
   });
 });

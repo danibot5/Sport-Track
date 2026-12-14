@@ -187,3 +187,55 @@ export function nextStep(session, increment = 2.5) {
   const longest = Math.max(0, ...session.sets.map((item) => positive(item.duration_minutes)));
   return longest > 0 ? { kind: 'minutes', minutes: longest + 1 } : null;
 }
+
+export function weekStreak(workouts, target = 1, today = new Date()) {
+  const goal = Math.max(1, Math.floor(Number(target)) || 1);
+  const weeks = weeklyLoad(workouts, 104, today);
+  let index = weeks.length - 1;
+  if (weeks[index].workouts < goal) {
+    index -= 1;
+  }
+  let streak = 0;
+  while (index >= 0 && weeks[index].workouts >= goal) {
+    streak += 1;
+    index -= 1;
+  }
+  return streak;
+}
+
+export function activityCalendar(workouts, weeks = 12, today = new Date()) {
+  const counts = new Map();
+  (workouts ?? []).forEach((workout) => counts.set(workout.workout_date, (counts.get(workout.workout_date) ?? 0) + 1));
+  const todayIso = toIsoDate(today);
+  const first = addDays(startOfWeek(today), -7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, week) => Array.from({ length: 7 }, (_, day) => {
+    const iso = toIsoDate(addDays(first, week * 7 + day));
+    return { iso, count: counts.get(iso) ?? 0, future: iso > todayIso };
+  }));
+}
+
+export function muscleLoad(workouts, musclesByExercise, today = new Date()) {
+  const start = toIsoDate(startOfWeek(today));
+  const end = toIsoDate(addDays(startOfWeek(today), 6));
+  const counts = {};
+  (workouts ?? [])
+    .filter((workout) => workout.workout_date >= start && workout.workout_date <= end)
+    .forEach((workout) => {
+      (workout.workout_items ?? []).forEach((item) => {
+        (musclesByExercise[item.exercise_id] ?? []).forEach((muscle) => {
+          counts[muscle] = (counts[muscle] ?? 0) + 1;
+        });
+      });
+    });
+  return counts;
+}
+
+export function muscleLevel(sets) {
+  if (sets >= 10) {
+    return 3;
+  }
+  if (sets >= 5) {
+    return 2;
+  }
+  return sets > 0 ? 1 : 0;
+}

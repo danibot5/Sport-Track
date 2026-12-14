@@ -8,13 +8,14 @@ const goals = [
   { id: 'g3', title: 'Пробягай 5 km', goal_type: 'custom', target_value: 5, unit: 'km', due_date: null, completed: true }
 ];
 const workouts = [
-  { id: 'w1', workout_date: toIsoDate(new Date()), workout_items: [{ repetitions: 10, weight_kg: 50, duration_minutes: null }] }
+  { id: 'w1', workout_date: toIsoDate(new Date()), workout_items: [{ exercise_id: 'squat', repetitions: 10, weight_kg: 50, duration_minutes: null }] }
 ];
 
 vi.mock('../src/js/api.js', () => ({
   fetchGoals: vi.fn(async () => goals),
   fetchWorkouts: vi.fn(async () => workouts),
   fetchPlans: vi.fn(async () => []),
+  fetchExercises: vi.fn(async () => [{ id: 'squat', name: 'Клек с щанга', muscles: ['quads', 'glutes'] }]),
   createGoal: vi.fn(async () => ({ id: 'g4' })),
   updateGoal: vi.fn(async () => ({ id: 'g1' })),
   setGoalCompleted: vi.fn(async () => ({ id: 'g1' })),
@@ -146,5 +147,39 @@ describe('скрита форма', () => {
     expect(document.querySelector('[data-open-form]').hidden).toBe(true);
     document.querySelector('[data-cancel-edit]').click();
     expect(card.hidden).toBe(true);
+  });
+});
+
+describe('цел по упражнение и баланс на мускулите', () => {
+  it('изчислява напредъка към цел „Тежест на упражнение“ от личния рекорд', async () => {
+    api.fetchGoals.mockResolvedValueOnce([
+      { id: 'g5', title: 'Клек 100 kg', goal_type: 'exercise_weight', exercise_id: 'squat', target_value: 100, unit: 'kg', due_date: null, completed: false }
+    ]);
+    await renderGoals({ isCurrent });
+    const item = document.querySelector('#goal-list .goal-item');
+    expect(item.textContent).toContain('Клек с щанга');
+    expect(item.querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe('50');
+  });
+
+  it('изпраща избраното упражнение при нова цел по упражнение', async () => {
+    await renderGoals({ isCurrent });
+    document.querySelector('[data-open-form]').click();
+    const goalForm = document.querySelector('#goal-form');
+    goalForm.elements.title.value = 'Клек 100 kg';
+    goalForm.elements.goalType.value = 'exercise_weight';
+    goalForm.elements.targetValue.value = '100';
+    goalForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(api.createGoal).not.toHaveBeenCalled();
+    expect(goalForm.querySelector('[data-error-for="exerciseId"]').textContent).not.toBe('');
+    goalForm.elements.exerciseId.value = 'squat';
+    goalForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(api.createGoal).toHaveBeenCalledWith(expect.objectContaining({ goalType: 'exercise_weight', exerciseId: 'squat', unit: 'kg' })));
+  });
+
+  it('оцветява мускулите на таблото според сериите тази седмица', async () => {
+    await renderDashboard({ isCurrent });
+    expect(document.querySelector('.muscle-week [data-muscle="quads"]').dataset.level).toBe('1');
+    expect(document.querySelector('.muscle-week [data-muscle="chest"]').dataset.level).toBeUndefined();
+    expect(document.querySelector('.muscle-week').textContent).toContain('гърди');
   });
 });
