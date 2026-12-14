@@ -101,14 +101,22 @@ describe('последния път и рекорди', () => {
     expect(panel.textContent).toContain('42,5 kg × 8 повт.');
   });
 
-  it('показва известие за нов личен рекорд след запис', async () => {
+  it('празнува нов личен рекорд след запис и се затваря с Esc', async () => {
     api.fetchWorkouts.mockResolvedValueOnce([pastWorkout]);
     window.location.hash = '#/workouts/new/p1';
     await renderWorkouts({ params: ['new', 'p1'], isCurrent });
     document.querySelectorAll('[data-field="weightKg"]').forEach((input) => { input.value = '45'; });
     document.querySelector('#workout-date').value = '2026-12-08';
     document.querySelector('#workout-form').dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(document.querySelector('#toast-region').textContent).toContain('Нов личен рекорд: Клек с щанга – 45 kg'));
+    await vi.waitFor(() => expect(document.querySelector('.celebrate [role="dialog"]')).not.toBeNull());
+    const dialog = document.querySelector('.celebrate');
+    expect(dialog.querySelector('.celebrate-value').textContent).toBe('45 kg');
+    expect(dialog.querySelector('.celebrate-name').textContent).toBe('Клек с щанга');
+    expect(dialog.textContent).toContain('Предишният беше 40 kg');
+    expect(dialog.querySelectorAll('[data-muscle].on')).toHaveLength(2);
+    expect(document.activeElement).toBe(dialog.querySelector('[data-celebrate-close]'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.querySelector('.celebrate')).toBeNull();
   });
 
   it('страницата на упражнение показва рекорди, предложение, история и плановете с него', async () => {
@@ -164,6 +172,26 @@ describe('повторение, трудност и цели', () => {
     expect(document.querySelector('[data-rest-time]').textContent).toMatch(/^1:(30|29)$/);
     document.querySelector('[data-rest-stop]').click();
     expect(document.querySelector('[data-rest-time]').textContent).toBe('');
+  });
+});
+
+describe('филтър по мускул', () => {
+  it('показва само упражненията за избрания мускул и се маха с „Покажи всички“', async () => {
+    await renderExercises({ isCurrent });
+    expect(document.querySelectorAll('#exercise-list .exercise-item')).toHaveLength(2);
+    document.querySelector('#muscle-filter [data-muscle="quads"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.querySelectorAll('#exercise-list .exercise-item')).toHaveLength(1);
+    expect(document.querySelector('#muscle-filter').textContent).toContain('предно бедро');
+    expect(document.querySelector('#muscle-filter [data-muscle="quads"]').getAttribute('aria-pressed')).toBe('true');
+    document.querySelector('[data-clear-muscle]').click();
+    expect(document.querySelectorAll('#exercise-list .exercise-item')).toHaveLength(2);
+  });
+
+  it('работи и от клавиатурата', async () => {
+    await renderExercises({ isCurrent });
+    document.querySelector('#muscle-filter [data-muscle="abs"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect([...document.querySelectorAll('#exercise-list .list-item-title')].map((node) => node.textContent)).toEqual(['Мое упражнение']);
+    document.querySelector('[data-clear-muscle]').click();
   });
 });
 

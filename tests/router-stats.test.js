@@ -140,3 +140,29 @@ describe('цели по упражнение, CSV и таймер', () => {
     expect([0, 59, 60, 90, 180].map(formatSeconds)).toEqual(['0:00', '0:59', '1:00', '1:30', '3:00']);
   });
 });
+
+describe('пръстени и мини графики', async () => {
+  const { progressRing, sparkline, trendValues } = await import('../src/js/graphics.js');
+
+  it('пръстенът показва процента и е достъпен като лента за напредък', () => {
+    const ring = progressRing(25, 'Напредък');
+    expect(ring).toContain('aria-valuenow="25"');
+    expect(ring).toContain('>25%<');
+    expect(progressRing(100, 'x')).toContain('is-done');
+    expect(progressRing(null, 'x')).toContain('aria-hidden="true"');
+    expect(progressRing(140, 'x')).toContain('aria-valuenow="100"');
+  });
+
+  it('мини графиката рисува линия само при поне две точки и знае посоката', () => {
+    expect(sparkline([50])).toBe('');
+    expect(sparkline([40, 45, 50])).toContain('data-trend="up"');
+    expect(sparkline([50, 45])).toContain('data-trend="down"');
+    expect(sparkline([50, 50])).toContain('data-trend="same"');
+  });
+
+  it('взима изчисления максимум, а без тежест – повторенията или минутите', () => {
+    expect(trendValues([{ bestOneRepMax: 50, maxReps: 8 }, { bestOneRepMax: 53, maxReps: 8 }])).toEqual([50, 53]);
+    expect(trendValues([{ bestOneRepMax: 0, maxReps: 10 }, { bestOneRepMax: 0, maxReps: 12 }])).toEqual([10, 12]);
+    expect(trendValues([{ bestOneRepMax: 0, maxReps: 0, minutes: 20 }, { bestOneRepMax: 0, maxReps: 0, minutes: 25 }])).toEqual([20, 25]);
+  });
+});

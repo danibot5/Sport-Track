@@ -80,7 +80,7 @@ async function router() {
       main.querySelector('[data-retry]')?.addEventListener('click', router);
     }
   }
-  if (token === renderToken) {
+  if (token === renderToken && !document.querySelector('.celebrate')) {
     document.getElementById('main').focus({ preventScroll: true });
   }
 }

@@ -6,6 +6,7 @@ import { t, tn } from '../i18n.js';
 import { bestWeightFor, goalCurrentValue, goalProgress, setCount, weekDays, workoutLoad } from '../stats.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
+import { progressRing } from '../graphics.js';
 import { goalTarget } from './goals.js';
 
 function loadNote({ change, trend, previous }) {
@@ -71,9 +72,6 @@ function renderGoalCard(goal, week, workouts) {
   const progressHtml = progress === null
     ? `<p class="stat-note">${t('dash.target', { value: target })}</p>`
     : `
-      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="${t('dash.goalProgress')}">
-        <div class="progress-bar" style="width: ${progress}%"></div>
-      </div>
       <p class="stat-note">${t(goal.goal_type === 'exercise_weight' ? 'goals.recordProgress' : 'dash.weekProgress', { done: formatNumber(goalCurrentValue(goal, week.workouts, week.volume, best)), value: target, percent: progress })}</p>`;
   return `
     <div class="card">
@@ -81,10 +79,15 @@ function renderGoalCard(goal, week, workouts) {
         <h2>${t('dash.activeGoal')}</h2>
         <a href="#/goals">${t('dash.seeGoals')}</a>
       </div>
-      <p class="goal-title">${escapeHtml(goal.title)}</p>
-      <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
-      ${progressHtml}
-      ${goal.due_date ? `<p class="stat-note">${t('dash.due', { date: formatDate(goal.due_date) })}</p>` : ''}
+      <div class="goal-ring-row">
+        ${progressRing(progress, t('dash.goalProgress'), 88)}
+        <div>
+          <p class="goal-title">${escapeHtml(goal.title)}</p>
+          <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
+          ${progressHtml}
+          ${goal.due_date ? `<p class="stat-note">${t('dash.due', { date: formatDate(goal.due_date) })}</p>` : ''}
+        </div>
+      </div>
     </div>`;
 }
 

@@ -1763,6 +1763,268 @@ td a {
   margin: 1rem 0;
 }
 
+/* Rings, sparklines, muscle filter, celebration */
+
+.ring {
+  --ring-from: #2f6bed;
+  --ring-to: #1497d4;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ring-size, 64px);
+  height: var(--ring-size, 64px);
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ring-track {
+  stroke: var(--color-border);
+}
+
+.ring-value {
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.ring-label {
+  position: absolute;
+  font-size: calc(var(--ring-size, 64px) * 0.22);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.ring.is-done {
+  --ring-from: #1f9d55;
+  --ring-to: #4ade80;
+}
+
+.ring.is-done .ring-label {
+  color: var(--color-success);
+}
+
+.goal-ring-row {
+  display: flex;
+  align-items: center;
+  gap: 1.125rem;
+}
+
+.goal-item .ring {
+  margin-top: 0.15rem;
+}
+
+.sparkline {
+  flex: none;
+  overflow: visible;
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sparkline circle {
+  fill: var(--color-primary);
+}
+
+.sparkline[data-trend="up"] polyline {
+  stroke: #1497d4;
+}
+
+.sparkline[data-trend="down"] polyline,
+.sparkline[data-trend="down"] circle {
+  stroke: var(--color-muted);
+  fill: var(--color-muted);
+}
+
+.sparkline[data-trend="down"] polyline {
+  fill: none;
+}
+
+.library-layout {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.muscle-filter {
+  position: sticky;
+  top: 1.5rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.muscle-filter .muscle-map {
+  width: 100%;
+}
+
+.muscle-filter-state {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.muscle-filter-state strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+
+.muscle-map.is-interactive [data-muscle] {
+  cursor: pointer;
+  outline: none;
+  transition: fill 0.15s;
+}
+
+.muscle-map.is-interactive [data-muscle]:hover,
+.muscle-map.is-interactive [data-muscle]:focus-visible {
+  fill: color-mix(in srgb, var(--muscle-on) 55%, var(--color-border));
+}
+
+.muscle-map.is-interactive [data-muscle]:focus-visible {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+}
+
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(8, 13, 26, 0.6);
+  backdrop-filter: blur(4px);
+  animation: celebrate-fade 0.2s ease-out;
+}
+
+.celebrate-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  width: min(100%, 24rem);
+  padding: 2rem 1.75rem 1.75rem;
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--color-surface);
+  box-shadow: 0 24px 60px rgba(8, 13, 26, 0.35);
+  text-align: center;
+  overflow: hidden;
+  animation: celebrate-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.celebrate-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6rem;
+  background: var(--gradient-primary);
+  opacity: 0.12;
+}
+
+.celebrate-card .muscle-map {
+  position: relative;
+  width: 8rem;
+}
+
+.celebrate-kicker {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.celebrate-value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.celebrate-name {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.celebrate-previous,
+.celebrate-more {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.celebrate-card .btn {
+  margin-top: 1rem;
+  min-width: 10rem;
+}
+
+.celebrate-burst {
+  position: absolute;
+  top: 5.5rem;
+  left: 50%;
+}
+
+.celebrate-burst span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--gradient-primary);
+  opacity: 0;
+  animation: celebrate-burst 0.9s ease-out 0.15s forwards;
+  --angle: calc(var(--i) * 30deg);
+}
+
+.celebrate-burst span:nth-child(3n) {
+  background: var(--color-accent);
+}
+
+@keyframes celebrate-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes celebrate-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(12px);
+  }
+}
+
+@keyframes celebrate-burst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-130px) rotate(180deg);
+  }
+}
+
 /* Workout log */
 
 .week-group + .week-group {
@@ -2057,6 +2319,22 @@ td a {
 }
 
 @media (max-width: 640px) {
+  .library-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .muscle-filter {
+    position: static;
+  }
+
+  .muscle-filter .muscle-map {
+    width: 9rem;
+  }
+
+  .exercise-item .sparkline {
+    display: none;
+  }
+
   h1 {
     font-size: 1.5rem;
   }
@@ -2179,5 +2457,14 @@ td a {
 
   .muscle-map [data-muscle] {
     animation: none !important;
+  }
+
+  .celebrate,
+  .celebrate-card {
+    animation: none;
+  }
+
+  .celebrate-burst {
+    display: none;
   }
 }
