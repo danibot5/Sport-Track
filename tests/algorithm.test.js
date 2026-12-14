@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSummary, percentChange, setVolume, trend, weeklyLoad, workoutMinutes, workoutVolume } from '../src/js/algorithm.js';
+import { estimatedOneRepMax, exerciseSessions, findNewRecords, loadSummary, nextStep, percentChange, personalRecords, setVolume, trend, weeklyLoad, workoutMinutes, workoutVolume } from '../src/js/algorithm.js';
 
 const today = new Date(2026, 10, 12); // четвъртък, 12.11.2026; седмицата започва на 09.11
 
@@ -141,5 +141,94 @@ describe('loadSummary', () => {
     const summary = loadSummary([fullBodyWorkout], today);
     expect(summary.change).toBeNull();
     expect(summary.trend).toBe('none');
+  });
+});
+
+
+function logged(id, date, items) {
+  return { id, workout_date: date, workout_items: items.map(([exercise_id, repetitions, weight_kg, duration_minutes]) => ({ exercise_id, repetitions: repetitions ?? null, weight_kg: weight_kg ?? null, duration_minutes: duration_minutes ?? null })) };
+}
+
+const history = [
+  logged('a', '2026-12-01', [['squat', 8, 40], ['squat', 8, 40], ['squat', 6, 40], ['pushups', 12], ['pushups', 10]]),
+  logged('b', '2026-12-05', [['squat', 8, 42.5], ['squat', 8, 42.5], ['squat', 8, 42.5], ['run', null, null, 20]])
+];
+
+describe('estimatedOneRepMax (формула на Epley)', () => {
+  it('изчислява максимум за едно повторение (ръчен пример 4)', () => {
+    expect(estimatedOneRepMax(8, 42.5)).toBe(53.8);
+    expect(estimatedOneRepMax(5, 100)).toBe(116.7);
+  });
+
+  it('връща самата тежест при едно повторение и 0 без тежест или повторения', () => {
+    expect(estimatedOneRepMax(1, 100)).toBe(100);
+    expect(estimatedOneRepMax(10, 0)).toBe(0);
+    expect(estimatedOneRepMax(null, 50)).toBe(0);
+    expect(estimatedOneRepMax('8', '42.5')).toBe(53.8);
+  });
+});
+
+describe('exerciseSessions и personalRecords', () => {
+  it('събира сериите на едно упражнение по тренировки, от най-старата', () => {
+    const sessions = exerciseSessions(history, 'squat');
+    expect(sessions.map((session) => [session.date, session.volume, session.maxWeight, session.bestOneRepMax])).toEqual([
+      ['2026-12-01', 880, 40, 50.7],
+      ['2026-12-05', 1020, 42.5, 53.8]
+    ]);
+    expect(exerciseSessions(history, 'missing')).toEqual([]);
+  });
+
+  it('намира рекордите и датата, на която са поставени', () => {
+    const records = personalRecords(exerciseSessions(history, 'squat'));
+    expect(records.maxWeight).toEqual({ value: 42.5, date: '2026-12-05', workoutId: 'b' });
+    expect(records.bestOneRepMax.value).toBe(53.8);
+    expect(records.volume.value).toBe(1020);
+    expect(records.maxReps).toEqual({ value: 8, date: '2026-12-01', workoutId: 'a' });
+    expect(records.minutes).toBeNull();
+  });
+});
+
+describe('findNewRecords', () => {
+  it('отчита нова най-голяма тежест и по-дълга продължителност', () => {
+    const today = logged('c', '2026-12-08', [['squat', 5, 45], ['run', null, null, 25], ['pushups', 12], ['pushups', 12]]);
+    expect(findNewRecords(history, today)).toEqual([
+      { exerciseId: 'squat', key: 'maxWeight', value: 45, previous: 42.5 },
+      { exerciseId: 'run', key: 'minutes', value: 25, previous: 20 }
+    ]);
+  });
+
+  it('отчита повече повторения със същата тежест като нов изчислен максимум', () => {
+    expect(findNewRecords(history, logged('c', '2026-12-08', [['squat', 10, 42.5]]))).toEqual([
+      { exerciseId: 'squat', key: 'bestOneRepMax', value: 56.7, previous: 53.8 }
+    ]);
+  });
+
+  it('не отчита рекорд при първото изпълнение, при равен резултат или от по-късни тренировки', () => {
+    expect(findNewRecords(history, logged('c', '2026-12-08', [['newExercise', 8, 20], ['squat', 8, 42.5]]))).toEqual([]);
+    expect(findNewRecords(history, logged('c', '2026-11-20', [['squat', 8, 41]]))).toEqual([]);
+  });
+
+  it('не сравнява тренировката със самата себе си при редакция', () => {
+    expect(findNewRecords(history, logged('b', '2026-12-05', [['squat', 8, 45]]))).toEqual([
+      { exerciseId: 'squat', key: 'maxWeight', value: 45, previous: 40 }
+    ]);
+  });
+});
+
+describe('nextStep (предложение за следващата тренировка)', () => {
+  it('добавя 2,5 kg, когато всички серии с най-голямата тежест са изпълнени', () => {
+    expect(nextStep(exerciseSessions(history, 'squat').at(-1))).toEqual({ kind: 'weight', weight: 45, reps: 8 });
+  });
+
+  it('предлага първо да се изравнят повторенията, когато са намалели', () => {
+    expect(nextStep(exerciseSessions(history, 'squat')[0])).toEqual({ kind: 'even', weight: 40, reps: 8 });
+    expect(nextStep(exerciseSessions(history, 'pushups')[0])).toEqual({ kind: 'even', weight: 0, reps: 12 });
+  });
+
+  it('добавя повторение без тежест и минута при продължителност', () => {
+    const bodyweight = exerciseSessions([logged('x', '2026-12-01', [['pushups', 10], ['pushups', 10]])], 'pushups')[0];
+    expect(nextStep(bodyweight)).toEqual({ kind: 'reps', weight: 0, reps: 11 });
+    expect(nextStep(exerciseSessions(history, 'run')[0])).toEqual({ kind: 'minutes', minutes: 21 });
+    expect(nextStep(undefined)).toBeNull();
   });
 });

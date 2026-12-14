@@ -1,33 +1,62 @@
-import { fetchWorkouts } from '../api.js';
-import { weeklyLoad } from '../algorithm.js';
+import { fetchExercises, fetchWorkouts } from '../api.js';
+import { exerciseSessions, personalRecords, weeklyLoad } from '../algorithm.js';
 import { formatDate, formatNumber, formatShortDate } from '../format.js';
 import { t } from '../i18n.js';
-import { setView } from '../ui.js';
+import { recordValue } from '../stats.js';
+import { escapeHtml, setView } from '../ui.js';
 
-export function renderWeekBars(weeks) {
-  const max = Math.max(1, ...weeks.map((week) => week.workouts));
+export function recordRows(exercises, workouts) {
+  return exercises
+    .map((exercise) => {
+      const records = personalRecords(exerciseSessions(workouts, exercise.id));
+      const main = ['maxWeight', 'maxReps', 'minutes'].find((key) => records[key]);
+      if (!main) {
+        return null;
+      }
+      const latest = Object.values(records).filter(Boolean).map((record) => record.date).sort().at(-1);
+      return { exercise, key: main, record: records[main], oneRepMax: records.bestOneRepMax, latest };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.latest.localeCompare(a.latest));
+}
+
+function renderRecords(rows) {
+  if (rows.length === 0) {
+    return `<p class="empty">${t('records.none')}</p>`;
+  }
   return `
-    <div class="bars" role="list" aria-label="${t('weeks.label')}">
-      ${weeks.map((week) => `
-        <div class="bar-row" role="listitem">
-          <span>${t('weeks.from', { date: formatShortDate(week.weekStart) })}</span>
-          <div class="bar-track" aria-hidden="true">
-            <div class="bar-fill" style="width: ${Math.round((week.workouts / max) * 100)}%"></div>
-          </div>
-          <span class="numeric">${week.workouts}</span>
-        </div>`).join('')}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">${t('wo.exercise')}</th>
+            <th scope="col" class="numeric">${t('records.best')}</th>
+            <th scope="col" class="numeric">1RM</th>
+            <th scope="col" class="numeric">${t('records.latest')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((row) => `
+            <tr>
+              <td><a href="#/exercises/${row.exercise.id}">${escapeHtml(row.exercise.name)}</a></td>
+              <td class="numeric">${recordValue(row.key, row.record.value)}</td>
+              <td class="numeric">${row.oneRepMax ? `${formatNumber(row.oneRepMax.value)} kg` : '—'}</td>
+              <td class="numeric nowrap">${formatDate(row.latest)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
     </div>`;
 }
 
 export async function renderProgress({ isCurrent }) {
-  const workouts = await fetchWorkouts();
+  const [workouts, exercises] = await Promise.all([fetchWorkouts(), fetchExercises()]);
   if (!isCurrent()) {
     return;
   }
   const weeks = weeklyLoad(workouts, 8);
   const rows = [...weeks].reverse();
 
-  setView(`
+  const main = setView(`
     <section>
       <div class="page-head">
         <div>
@@ -36,10 +65,15 @@ export async function renderProgress({ isCurrent }) {
         </div>
       </div>
 
-      <div class="grid grid-two">
+      <div class="card">
+        <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
+        <div class="chart-box"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
+      </div>
+
+      <div class="grid grid-two progress-grid">
         <div class="card">
-          <div class="card-head"><h2>${t('weeks.label')}</h2></div>
-          ${renderWeekBars(weeks)}
+          <div class="card-head"><h2>${t('records.title')}</h2></div>
+          ${renderRecords(recordRows(exercises, workouts))}
         </div>
         <div class="card">
           <div class="card-head"><h2>${t('progress.table')}</h2></div>
@@ -62,7 +96,18 @@ export async function renderProgress({ isCurrent }) {
         </div>
       </div>
 
-      <div class="alert alert-info" style="margin-top: 1rem">${t('progress.note')}</div>
+      <p class="stat-note">${t('progress.note')}</p>
     </section>
   `);
+
+  const { drawChart } = await import('../charts.js');
+  const canvas = main.querySelector('#volume-chart');
+  if (canvas?.isConnected) {
+    drawChart(canvas, {
+      type: 'bar',
+      labels: weeks.map((week) => formatShortDate(week.weekStart)),
+      values: weeks.map((week) => week.volume),
+      unit: 'kg'
+    });
+  }
 }

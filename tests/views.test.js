@@ -35,6 +35,8 @@ const { renderWorkouts } = await import('../src/js/views/workouts.js');
 const { renderExercises } = await import('../src/js/views/exercises.js');
 const { renderPlans } = await import('../src/js/views/plans.js');
 
+vi.mock('../src/js/charts.js', () => ({ drawChart: vi.fn() }));
+
 const isCurrent = () => true;
 
 beforeEach(() => {
@@ -76,6 +78,49 @@ describe('форма за тренировка', () => {
     await renderWorkouts({ params: ['new', 'missing'], isCurrent });
     expect(document.querySelector('#workout-form')).toBeNull();
     expect(document.body.textContent).toContain('Планът не е намерен');
+  });
+});
+
+describe('последния път и рекорди', () => {
+  const pastWorkout = {
+    id: 'old', plan_id: 'p1', title: 'Цяло тяло А', workout_date: '2026-12-01',
+    workout_items: [
+      { exercise_id: 'squat', repetitions: 8, weight_kg: 40, duration_minutes: null },
+      { exercise_id: 'squat', repetitions: 8, weight_kg: 40, duration_minutes: null }
+    ]
+  };
+
+  it('показва какво е направено последния път и предлага следваща стъпка', async () => {
+    api.fetchWorkouts.mockResolvedValueOnce([pastWorkout]);
+    window.location.hash = '#/workouts/new/p1';
+    await renderWorkouts({ params: ['new', 'p1'], isCurrent });
+    const panel = document.querySelector('#last-time');
+    expect(panel.textContent).toContain('2 × 8 повт. @ 40 kg');
+    expect(panel.textContent).toContain('42,5 kg × 8 повт.');
+  });
+
+  it('показва известие за нов личен рекорд след запис', async () => {
+    api.fetchWorkouts.mockResolvedValueOnce([pastWorkout]);
+    window.location.hash = '#/workouts/new/p1';
+    await renderWorkouts({ params: ['new', 'p1'], isCurrent });
+    document.querySelectorAll('[data-field="weightKg"]').forEach((input) => { input.value = '45'; });
+    document.querySelector('#workout-date').value = '2026-12-08';
+    document.querySelector('#workout-form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(document.querySelector('#toast-region').textContent).toContain('Нов личен рекорд: Клек с щанга – 45 kg'));
+  });
+
+  it('страницата на упражнение показва рекорди, предложение, история и плановете с него', async () => {
+    api.fetchWorkouts.mockResolvedValueOnce([pastWorkout]);
+    const { renderExercises } = await import('../src/js/views/exercises.js');
+    await renderExercises({ params: ['squat'], isCurrent });
+    const text = document.body.textContent;
+    expect(document.querySelector('h1').textContent).toBe('Клек с щанга');
+    expect(text).toContain('Най-голяма тежест');
+    expect(text).toContain('42,5 kg × 8 повт.');
+    expect(document.querySelector('a[href="#/workouts/old"]')).not.toBeNull();
+    expect(document.querySelector('a[href="#/plans/p1"]')).not.toBeNull();
+    const { drawChart } = await import('../src/js/charts.js');
+    await vi.waitFor(() => expect(drawChart).toHaveBeenCalledWith(expect.any(HTMLCanvasElement), expect.objectContaining({ values: [50.7] })));
   });
 });
 
@@ -151,9 +196,11 @@ describe('упражнения', () => {
     await renderExercises({ isCurrent });
     document.querySelector('[data-edit="own"]').click();
     await renderExercises({ isCurrent });
-    expect(document.querySelector('[data-cancel-edit]').hidden).toBe(false);
+    expect(document.querySelector('#exercise-form-card').hidden).toBe(false);
+    expect(document.querySelector('#exercise-form-title').textContent).toBe('Редактиране на упражнение');
     document.querySelector('[data-cancel-edit]').click();
     await renderExercises({ isCurrent });
-    expect(document.querySelector('[data-cancel-edit]').hidden).toBe(true);
+    expect(document.querySelector('#exercise-form-card').hidden).toBe(true);
+    expect(document.querySelector('[data-open-form]').hidden).toBe(false);
   });
 });

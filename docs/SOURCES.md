@@ -7,7 +7,7 @@
 | @supabase/supabase-js | връзка с базата данни и вход | MIT | https://github.com/supabase/supabase-js |
 | Vite | dev сървър и build | MIT | https://vite.dev |
 | Vitest | автоматизирани тестове | MIT | https://vitest.dev |
-| Chart.js (Седмица 4) | графики | MIT | https://www.chartjs.org |
+| Chart.js 4.6.2 | графики в „Прогрес“ и на страницата на упражнение | MIT | https://www.chartjs.org |
 
 ## Услуги
 

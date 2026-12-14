@@ -1,12 +1,12 @@
 import { createWorkout, deleteWorkout, fetchExercises, fetchPlan, fetchPlans, fetchWorkout, fetchWorkouts, updateWorkout } from '../api.js';
-import { workoutVolume } from '../algorithm.js';
+import { exerciseSessions, findNewRecords, nextStep, workoutVolume } from '../algorithm.js';
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
 import { addDays, formatDate, formatNumber, formatWeekRange, formatWeekday, parseIsoDate, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
 import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
-import { groupByWeek, setCount, workoutLoad } from '../stats.js';
+import { groupByWeek, nextStepText, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
@@ -32,7 +32,7 @@ function groupByExercise(items) {
   items.forEach((item) => {
     const key = item.exercise?.id ?? 'unknown';
     if (!groups.has(key)) {
-      groups.set(key, { name: item.exercise?.name ?? t('wo.unknownExercise'), sets: [] });
+      groups.set(key, { id: item.exercise?.id, name: item.exercise?.name ?? t('wo.unknownExercise'), sets: [] });
     }
     groups.get(key).sets.push(item);
   });
@@ -146,7 +146,7 @@ async function renderWorkoutDetail(id, isCurrent) {
           ${groups.map((group) => `
             <div class="card">
               <div class="card-head">
-                <h2>${escapeHtml(group.name)}</h2>
+                <h2>${group.id ? `<a href="#/exercises/${group.id}">${escapeHtml(group.name)}</a>` : escapeHtml(group.name)}</h2>
                 <span class="badge">${tn('plural.sets', group.sets.length)}</span>
               </div>
               <div class="table-wrap">
@@ -233,14 +233,39 @@ function readWorkoutForm(form, rows) {
   };
 }
 
+function renderLastTime(ids, exercises, history, date) {
+  if (ids.length === 0) {
+    return '';
+  }
+  const earlier = history.filter((item) => !date || item.workout_date <= date);
+  return `
+    <h2>${t('last.title')}</h2>
+    <p class="stat-note">${t('last.explain')}</p>
+    <ul class="list">
+      ${ids.map((id) => {
+        const exercise = exercises.find((item) => item.id === id);
+        const session = exerciseSessions(earlier, id).at(-1);
+        const step = nextStepText(nextStep(session));
+        return `
+          <li class="last-item">
+            <p class="list-item-title">${escapeHtml(exercise?.name ?? '—')}</p>
+            <p class="list-item-meta">${session ? t('last.on', { date: formatDate(session.date), sets: setsSummary(session.sets) }) : t('last.first')}</p>
+            ${step ? `<p class="last-next"><strong>${t('next.title')}:</strong> ${step.text}</p>` : ''}
+          </li>`;
+      }).join('')}
+    </ul>`;
+}
+
 async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
   const key = window.location.hash;
-  const [exercises, plans, workout, plan] = await Promise.all([
+  const [exercises, plans, workout, plan, allWorkouts] = await Promise.all([
     fetchExercises(),
     fetchPlans(),
     workoutId ? fetchWorkout(workoutId) : null,
-    planId ? fetchPlan(planId) : null
+    planId ? fetchPlan(planId) : null,
+    fetchWorkouts()
   ]);
+  const history = allWorkouts.filter((item) => item.id !== workoutId);
   if (!isCurrent()) {
     return;
   }
@@ -305,6 +330,8 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
           <p class="field-error" data-error-for="notes"></p>
         </div>
 
+        <div class="last-time" id="last-time"></div>
+
         <fieldset class="row-editor">
           <legend>${t('wo.sets')}</legend>
           <p class="field-hint">${t('wo.setsHint')}</p>
@@ -326,11 +353,19 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
   const form = main.querySelector('#workout-form');
   const rows = main.querySelector('#set-rows');
   const volume = main.querySelector('#workout-volume');
+  const lastTime = main.querySelector('#last-time');
+  let lastTimeKey = '';
 
   function refresh() {
     renumberRows(rows, 'wo.removeSet');
     const current = readWorkoutForm(form, rows);
     draft = { key, values: current };
+    const ids = [...new Set(current.sets.map((set) => set.exerciseId).filter(Boolean))];
+    const nextKey = `${ids.join(',')}|${current.workoutDate}`;
+    if (nextKey !== lastTimeKey) {
+      lastTimeKey = nextKey;
+      lastTime.innerHTML = renderLastTime(ids, exercises, history, current.workoutDate);
+    }
     const items = current.sets.map((set) => ({ repetitions: set.repetitions, weight_kg: set.weightKg }));
     volume.textContent = t('wo.volume', { n: formatNumber(workoutVolume({ workout_items: items })) });
   }
@@ -378,6 +413,15 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
       const saved = workout ? await updateWorkout(workout.id, current, workout.workout_items.map((item) => item.id)) : await createWorkout(current);
       draft = null;
       showToast(workout ? t('wo.updated') : t('wo.created'), 'success');
+      const records = findNewRecords(history, {
+        id: saved.id,
+        workout_date: current.workoutDate,
+        workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
+      });
+      if (records.length > 0) {
+        const list = records.slice(0, 3).map((record) => `${exercises.find((item) => item.id === record.exerciseId)?.name ?? ''} – ${recordValue(record.key, record.value)}`).join(', ');
+        showToast(t('records.new', { list }), 'success');
+      }
       navigate('workouts', saved.id);
     } catch (error) {
       setBusy(button, false);
