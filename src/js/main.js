@@ -5,6 +5,7 @@ import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
 import { translateError } from './errors.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { initTheme, toggleTheme, updateThemeToggles } from './theme.js';
+import { initAlgorithms } from './algoInspector.js';
 import { renderLogin } from './views/login.js';
 import { renderRegister } from './views/register.js';
 import { renderDashboard } from './views/dashboard.js';
@@ -14,6 +15,7 @@ import { renderPlans } from './views/plans.js';
 import { renderGoals } from './views/goals.js';
 import { renderProgress } from './views/progress.js';
 import { renderProfile } from './views/profile.js';
+import { renderAlgorithms } from './views/algorithms.js';
 import { renderSetupNotice } from './views/setup.js';
 
 const ROUTES = {
@@ -25,7 +27,8 @@ const ROUTES = {
   exercises: renderExercises,
   goals: renderGoals,
   progress: renderProgress,
-  profile: renderProfile
+  profile: renderProfile,
+  algorithms: renderAlgorithms
 };
 
 const header = document.getElementById('app-header');
@@ -154,6 +157,7 @@ async function start() {
   setLang(getLang());
   translate();
   initTheme();
+  initAlgorithms();
   bindErrorHandlers();
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-lang-toggle]')) {

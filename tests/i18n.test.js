@@ -39,7 +39,8 @@ function usedKeys() {
   ['up', 'down', 'same', 'none'].forEach((trend) => keys.add(`load.${trend}`));
   ['all', 'active', 'completed'].forEach((filter) => keys.add(`goals.filter.${filter}`));
   ['up', 'down', 'same'].forEach((direction) => keys.add(`spark.${direction}`));
-  ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress', 'profile'].forEach((route) => keys.add(`nav.${route}`));
+  ['volume', 'weeklyLoad', 'goalProgress', 'records', 'nextStep', 'streak', 'muscleLoad'].forEach((id) => ['title', 'text', 'formula', 'where'].forEach((part) => keys.add(`algo.${id}.${part}`)));
+  ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress', 'profile', 'algorithms'].forEach((route) => keys.add(`nav.${route}`));
   return [...keys];
 }
 

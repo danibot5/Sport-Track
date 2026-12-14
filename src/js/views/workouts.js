@@ -9,6 +9,7 @@ import { navigate } from '../router.js';
 import { groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
 import { restTimer } from '../timer.js';
 import { celebrate } from '../celebrate.js';
+import { algo } from '../algoInspector.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
@@ -56,7 +57,7 @@ function renderLogRow(workout) {
         </span>
         <span class="log-side">
           ${workout.plan ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
-          <span class="log-volume">${workoutLoad(workout)}</span>
+          <span class="log-volume"${algo('volume')}>${workoutLoad(workout)}</span>
         </span>
       </a>
     </li>`;
@@ -69,7 +70,7 @@ function renderWeekGroup(group) {
     <section class="card week-group">
       <div class="week-group-head">
         <h2>${formatWeekRange(start, addDays(start, 6))}</h2>
-        <p class="week-group-stats">
+        <p class="week-group-stats"${algo('weeklyLoad')}>
           <span>${tn('plural.workouts', group.workouts.length)}</span>
           ${volume > 0 ? `<span>${formatNumber(volume)} kg</span>` : ''}
         </p>
@@ -134,7 +135,7 @@ async function renderWorkoutDetail(id, isCurrent) {
           <p class="detail-meta">
             <span>${formatDate(workout.workout_date)}</span>
             ${planLink}
-            <span>${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</span>
+            <span${algo('volume')}>${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</span>
             ${workout.rpe ? `<span>${t('wo.rpeValue', { n: workout.rpe })}</span>` : ''}
           </p>
         </div>
@@ -351,7 +352,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
           <p class="field-hint" id="workout-rpe-hint">${t('wo.rpeHint')}</p>
         </div>
 
-        <div class="last-time" id="last-time"></div>
+        <div class="last-time" id="last-time"${algo('nextStep')}></div>
 
         <fieldset class="row-editor">
           <legend>${t('wo.sets')}</legend>
@@ -361,7 +362,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
           <button class="btn btn-ghost btn-small" type="button" data-add-row>${t('wo.addSet')}</button>
         </fieldset>
 
-        <p class="stat-note" id="workout-volume" aria-live="polite"></p>
+        <p class="stat-note" id="workout-volume" aria-live="polite"${algo('volume')}></p>
 
         ${restTimer()}
 

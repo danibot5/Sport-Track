@@ -6,6 +6,7 @@ import { t } from '../i18n.js';
 import { bestWeightFor, goalCurrentValue, goalProgress } from '../stats.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { progressRing } from '../graphics.js';
+import { algo } from '../algoInspector.js';
 import { validateGoal } from '../validation.js';
 
 const FILTERS = ['all', 'active', 'completed'];
@@ -54,7 +55,7 @@ function renderGoal(goal, { week, workouts, exercises }) {
   }
   return `
     <li class="list-item goal-item">
-      ${progressRing(progress, t('dash.goalProgress'))}
+      ${progressRing(progress, t('dash.goalProgress'), 64, algo('goalProgress'))}
       <div class="list-item-main">
         <div class="goal-head">
           <p class="list-item-title">${escapeHtml(goal.title)}</p>
