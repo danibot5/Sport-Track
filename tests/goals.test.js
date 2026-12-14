@@ -14,6 +14,7 @@ const workouts = [
 vi.mock('../src/js/api.js', () => ({
   fetchGoals: vi.fn(async () => goals),
   fetchWorkouts: vi.fn(async () => workouts),
+  fetchPlans: vi.fn(async () => []),
   createGoal: vi.fn(async () => ({ id: 'g4' })),
   updateGoal: vi.fn(async () => ({ id: 'g1' })),
   setGoalCompleted: vi.fn(async () => ({ id: 'g1' })),

@@ -22,6 +22,14 @@ export function formatDate(value) {
   return new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(parseIsoDate(value));
 }
 
+export function formatWeekRange(from, to) {
+  return new Intl.DateTimeFormat(getLocale(), { day: 'numeric', month: 'long' }).formatRange(from, to);
+}
+
+export function formatWeekday(date) {
+  return new Intl.DateTimeFormat(getLocale(), { weekday: 'short' }).format(date);
+}
+
 export function formatShortDate(value) {
   const date = parseIsoDate(value);
   return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;

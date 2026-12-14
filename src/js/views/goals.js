@@ -50,7 +50,12 @@ function renderGoal(goal, week) {
   return `
     <li class="list-item goal-item">
       <div class="list-item-main">
-        <p class="list-item-title">${escapeHtml(goal.title)}</p>
+        <div class="goal-head">
+          <p class="list-item-title">${escapeHtml(goal.title)}</p>
+          ${goal.completed
+            ? `<span class="badge badge-success">${t('goals.completed')}</span>`
+            : `<span class="badge badge-primary">${t('goals.active')}</span>`}
+        </div>
         <p class="list-item-meta">${meta.join(' · ')}</p>
         ${progress === null ? '' : `
           <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="${t('dash.goalProgress')}">
@@ -64,9 +69,6 @@ function renderGoal(goal, week) {
           <button class="btn btn-danger btn-small" type="button" data-delete="${goal.id}">${t('common.delete')}</button>
         </div>
       </div>
-      ${goal.completed
-        ? `<span class="badge badge-success">${t('goals.completed')}</span>`
-        : `<span class="badge badge-primary">${t('goals.active')}</span>`}
     </li>`;
 }
 

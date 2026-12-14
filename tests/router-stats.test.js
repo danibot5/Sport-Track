@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseHash, resolveRoute } from '../src/js/router.js';
-import { goalProgress, weeklyWorkoutCounts, workoutsInWeek } from '../src/js/stats.js';
+import { goalProgress, groupByWeek, weekDays, workoutLoad } from '../src/js/stats.js';
 import { translateError } from '../src/js/errors.js';
+import { toIsoDate } from '../src/js/format.js';
 import { isValidConfig, normalizeSupabaseUrl } from '../src/js/config.js';
 
 const ROUTES = ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress'];
@@ -34,15 +35,24 @@ describe('stats', () => {
     { workout_date: '2026-10-01', workout_items: Array(1).fill({}) }
   ];
 
-  it('брои тренировките от понеделник до неделя', () => {
-    expect(workoutsInWeek(workouts, today)).toHaveLength(2);
+  it('показва обем, а за тренировка без тежест – минути или серии', () => {
+    expect(workoutLoad({ workout_items: [{ repetitions: 10, weight_kg: 40 }, { repetitions: 5, weight_kg: 20 }] })).toBe('500 kg');
+    expect(workoutLoad({ workout_items: [{ duration_minutes: 22 }] })).toBe('22 мин');
+    expect(workoutLoad({ workout_items: [{ repetitions: 12 }, { repetitions: 10 }] })).toBe('2 серии');
   });
 
-  it('групира тренировки и серии по седмици', () => {
-    const weeks = weeklyWorkoutCounts(workouts, 2, today);
-    expect(weeks).toEqual([
-      { weekStart: '2026-11-02', workouts: 1, sets: 3 },
-      { weekStart: '2026-11-09', workouts: 2, sets: 6 }
+  it('подрежда дните на седмицата от понеделник до неделя с тренировките за всеки ден', () => {
+    const days = weekDays(workouts, today);
+    expect(days.map((day) => day.iso)).toEqual(['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15']);
+    expect(days.map((day) => day.workouts.length)).toEqual([1, 0, 0, 1, 0, 0, 0]);
+    expect(days.filter((day) => day.isToday).map((day) => day.iso)).toEqual([toIsoDate(today)]);
+  });
+
+  it('групира тренировките по седмици, като неделя е в седмицата на понеделника преди нея', () => {
+    expect(groupByWeek(workouts).map((week) => [week.weekStart, week.workouts.length])).toEqual([
+      ['2026-11-09', 2],
+      ['2026-11-02', 1],
+      ['2026-09-28', 1]
     ]);
   });
 

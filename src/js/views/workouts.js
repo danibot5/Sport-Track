@@ -2,10 +2,11 @@ import { createWorkout, deleteWorkout, fetchExercises, fetchPlan, fetchPlans, fe
 import { workoutVolume } from '../algorithm.js';
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
-import { formatDate, formatNumber, toIsoDate } from '../format.js';
+import { addDays, formatDate, formatNumber, formatWeekRange, formatWeekday, parseIsoDate, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
+import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
-import { setCount } from '../stats.js';
+import { groupByWeek, setCount, workoutLoad } from '../stats.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
@@ -38,6 +39,43 @@ function groupByExercise(items) {
   return [...groups.values()];
 }
 
+function renderLogRow(workout) {
+  const date = parseIsoDate(workout.workout_date);
+  return `
+    <li>
+      <a class="list-item list-link log-row" href="#/workouts/${workout.id}">
+        <span class="log-date" aria-hidden="true">
+          <span class="log-day">${date.getDate()}</span>
+          <span class="log-weekday">${formatWeekday(date)}</span>
+        </span>
+        <span class="list-item-main">
+          <span class="list-item-title">${escapeHtml(workout.title)}</span>
+          <span class="list-item-meta">${formatDate(workout.workout_date)}, ${tn('plural.sets', setCount(workout))}</span>
+        </span>
+        <span class="log-side">
+          ${workout.plan ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
+          <span class="log-volume">${workoutLoad(workout)}</span>
+        </span>
+      </a>
+    </li>`;
+}
+
+function renderWeekGroup(group) {
+  const start = parseIsoDate(group.weekStart);
+  const volume = group.workouts.reduce((sum, workout) => sum + workoutVolume(workout), 0);
+  return `
+    <section class="card week-group">
+      <div class="week-group-head">
+        <h2>${formatWeekRange(start, addDays(start, 6))}</h2>
+        <p class="week-group-stats">
+          <span>${tn('plural.workouts', group.workouts.length)}</span>
+          ${volume > 0 ? `<span>${formatNumber(volume)} kg</span>` : ''}
+        </p>
+      </div>
+      <ul class="list">${group.workouts.map(renderLogRow).join('')}</ul>
+    </section>`;
+}
+
 async function renderWorkoutList(isCurrent) {
   const workouts = await fetchWorkouts();
   if (!isCurrent()) {
@@ -45,19 +83,7 @@ async function renderWorkoutList(isCurrent) {
   }
   const listHtml = workouts.length === 0
     ? renderEmpty(t('dash.noWorkouts'), `<a class="btn" href="#/workouts/new">${t('wo.new')}</a>`)
-    : `
-      <ul class="list">
-        ${workouts.map((workout) => `
-          <li>
-            <a class="list-item list-link" href="#/workouts/${workout.id}">
-              <div class="list-item-main">
-                <p class="list-item-title">${escapeHtml(workout.title)}</p>
-                <p class="list-item-meta">${formatDate(workout.workout_date)} · ${tn('plural.sets', setCount(workout))} · ${formatNumber(workoutVolume(workout))} kg</p>
-              </div>
-              ${workout.plan ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
-            </a>
-          </li>`).join('')}
-      </ul>`;
+    : groupByWeek(workouts).map(renderWeekGroup).join('');
 
   setView(`
     <section>
@@ -68,7 +94,7 @@ async function renderWorkoutList(isCurrent) {
         </div>
         <a class="btn" href="#/workouts/new">${t('wo.new')}</a>
       </div>
-      <div class="card">${listHtml}</div>
+      ${listHtml}
     </section>
   `);
 }
@@ -92,6 +118,10 @@ async function renderWorkoutDetail(id, isCurrent) {
     return;
   }
   const groups = groupByExercise(workout.workout_items);
+  const muscles = musclesUsed(workout.workout_items);
+  const planLink = workout.plan && workout.plan_id
+    ? `<span>${t('wo.byPlan', { name: `<a href="#/plans/${workout.plan_id}">${escapeHtml(workout.plan.name)}</a>` })}</span>`
+    : '';
 
   const main = setView(`
     <section>
@@ -99,30 +129,41 @@ async function renderWorkoutDetail(id, isCurrent) {
       <div class="page-head">
         <div>
           <h1>${escapeHtml(workout.title)}</h1>
-          <p>${formatDate(workout.workout_date)}${workout.plan ? ` · ${t('wo.byPlan', { name: escapeHtml(workout.plan.name) })}` : ''} · ${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</p>
+          <p class="detail-meta">
+            <span>${formatDate(workout.workout_date)}</span>
+            ${planLink}
+            <span>${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</span>
+          </p>
         </div>
         <div class="item-actions">
           <a class="btn btn-ghost" href="#/workouts/${workout.id}/edit">${t('common.edit')}</a>
           <button class="btn btn-danger" type="button" data-delete-workout>${t('common.delete')}</button>
         </div>
       </div>
-      ${workout.notes ? `<div class="card"><p>${escapeHtml(workout.notes)}</p></div>` : ''}
-      ${groups.length === 0 ? renderEmpty(t('wo.noSets')) : ''}
-      ${groups.map((group) => `
-        <div class="card">
-          <div class="card-head">
-            <h2>${escapeHtml(group.name)}</h2>
-            <span class="badge">${tn('plural.sets', group.sets.length)}</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th scope="col">${t('wo.set')}</th><th scope="col">${t('wo.performance')}</th></tr></thead>
-              <tbody>
-                ${group.sets.map((item) => `<tr><td>${item.set_number}</td><td>${describeSet(item)}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>`).join('')}
+      <div class="detail-layout">
+        <div class="detail-main">
+          ${groups.length === 0 ? renderEmpty(t('wo.noSets')) : ''}
+          ${groups.map((group) => `
+            <div class="card">
+              <div class="card-head">
+                <h2>${escapeHtml(group.name)}</h2>
+                <span class="badge">${tn('plural.sets', group.sets.length)}</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">${t('wo.set')}</th><th scope="col">${t('wo.performance')}</th></tr></thead>
+                  <tbody>
+                    ${group.sets.map((item) => `<tr><td>${item.set_number}</td><td>${describeSet(item)}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>`).join('')}
+        </div>
+        <aside class="detail-aside">
+          ${muscleCard(muscles)}
+          ${workout.notes ? `<div class="card"><div class="card-head"><h2>${t('wo.notesTitle')}</h2></div><p class="notes">${escapeHtml(workout.notes)}</p></div>` : ''}
+        </aside>
+      </div>
     </section>
   `);
 

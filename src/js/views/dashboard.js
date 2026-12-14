@@ -1,15 +1,35 @@
-import { fetchGoals, fetchWorkouts } from '../api.js';
+import { fetchGoals, fetchPlans, fetchWorkouts } from '../api.js';
 import { loadSummary } from '../algorithm.js';
 import { getDisplayName } from '../auth.js';
-import { formatDate, formatNumber } from '../format.js';
+import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { goalCurrentValue, goalProgress, setCount, weeklyWorkoutCounts, workoutsInWeek } from '../stats.js';
+import { goalCurrentValue, goalProgress, setCount, weekDays, workoutLoad } from '../stats.js';
 import { escapeHtml, setView } from '../ui.js';
 import { goalTarget } from './goals.js';
-import { renderWeekBars } from './progress.js';
 
 function loadNote({ change, trend, previous }) {
   return t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(previous.volume) });
+}
+
+function renderDay(day) {
+  const count = day.workouts.length;
+  let load = '';
+  if (count > 1) {
+    load = tn('plural.workouts', count);
+  } else if (count === 1) {
+    load = workoutLoad(day.workouts[0]);
+  }
+  const classes = ['day', count ? 'has-workout' : '', day.isToday ? 'is-today' : ''].filter(Boolean).join(' ');
+  const current = day.isToday ? ' aria-current="date"' : '';
+  const body = `
+    <span class="day-name">${formatWeekday(day.date)}</span>
+    <span class="day-num">${day.date.getDate()}</span>
+    ${load ? `<span class="day-load">${load}</span>` : ''}`;
+  if (count === 0) {
+    return `<div class="${classes}"${current}>${body}</div>`;
+  }
+  const href = count === 1 ? `#/workouts/${day.workouts[0].id}` : '#/workouts';
+  return `<a class="${classes}" href="${href}"${current}>${body}</a>`;
 }
 
 function renderGoalCard(goal, week) {
@@ -17,7 +37,8 @@ function renderGoalCard(goal, week) {
     return `
       <div class="card">
         <div class="card-head"><h2>${t('dash.activeGoal')}</h2></div>
-        <p class="empty">${t('dash.noGoal')} <a href="#/goals">${t('dash.seeGoals')}</a>.</p>
+        <p class="empty">${t('dash.noGoal')}</p>
+        <div class="card-actions"><a class="btn btn-ghost btn-small" href="#/goals">${t('goals.new')}</a></div>
       </div>`;
   }
   const progress = goalProgress(goal, week.workouts, week.volume);
@@ -33,17 +54,42 @@ function renderGoalCard(goal, week) {
     <div class="card">
       <div class="card-head">
         <h2>${t('dash.activeGoal')}</h2>
-        <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
+        <a href="#/goals">${t('dash.seeGoals')}</a>
       </div>
-      <p class="list-item-title">${escapeHtml(goal.title)}</p>
+      <p class="goal-title">${escapeHtml(goal.title)}</p>
+      <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
       ${progressHtml}
       ${goal.due_date ? `<p class="stat-note">${t('dash.due', { date: formatDate(goal.due_date) })}</p>` : ''}
     </div>`;
 }
 
+function renderPlansCard(plans) {
+  const ready = plans.filter((plan) => plan.plan_items.length > 0).slice(0, 4);
+  const body = ready.length === 0
+    ? `<p class="empty">${t('dash.noPlans')}</p><div class="card-actions"><a class="btn btn-ghost btn-small" href="#/plans/new">${t('plans.new')}</a></div>`
+    : ready.map((plan) => `
+      <div class="plan-start">
+        <div class="list-item-main">
+          <a href="#/plans/${plan.id}">${escapeHtml(plan.name)}</a>
+          <p class="list-item-meta">${tn('plural.exercises', plan.plan_items.length)}</p>
+        </div>
+        <a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>
+      </div>`).join('');
+  return `
+    <div class="card">
+      <div class="card-head">
+        <h2>${t('dash.plans')}</h2>
+        <a href="#/plans">${t('common.all')}</a>
+      </div>
+      ${body}
+    </div>`;
+}
+
 function renderRecentWorkouts(workouts) {
   if (workouts.length === 0) {
-    return `<p class="empty">${t('dash.noWorkouts')}</p>`;
+    return `
+      <p class="empty">${t('dash.noWorkouts')}</p>
+      <div class="card-actions"><a class="btn btn-small" href="#/workouts/new">${t('wo.new')}</a></div>`;
   }
   return `
     <ul class="list">
@@ -52,78 +98,77 @@ function renderRecentWorkouts(workouts) {
           <a class="list-item list-link" href="#/workouts/${workout.id}">
             <div class="list-item-main">
               <p class="list-item-title">${escapeHtml(workout.title)}</p>
-              <p class="list-item-meta">${formatDate(workout.workout_date)} · ${tn('plural.sets', setCount(workout))}</p>
+              <p class="list-item-meta">${formatDate(workout.workout_date)}, ${tn('plural.sets', setCount(workout))}</p>
             </div>
-            ${workout.plan ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
+            <span class="log-volume">${workoutLoad(workout)}</span>
           </a>
         </li>`).join('')}
     </ul>`;
 }
 
 export async function renderDashboard({ isCurrent }) {
-  const [workouts, goals] = await Promise.all([fetchWorkouts(), fetchGoals()]);
+  const [workouts, goals, plans] = await Promise.all([fetchWorkouts(), fetchGoals(), fetchPlans()]);
   if (!isCurrent()) {
     return;
   }
 
-  const thisWeek = workoutsInWeek(workouts);
-  const setsThisWeek = thisWeek.reduce((sum, workout) => sum + setCount(workout), 0);
+  const days = weekDays(workouts);
+  const load = loadSummary(workouts);
   const activeGoals = goals.filter((goal) => !goal.completed);
   const mainGoal = activeGoals.find((goal) => goal.goal_type !== 'custom') ?? activeGoals[0];
-  const load = loadSummary(workouts);
-  const weeks = weeklyWorkoutCounts(workouts, 4);
 
   setView(`
     <section>
       <div class="page-head">
         <div>
           <h1>${t('dash.hello', { name: escapeHtml(getDisplayName()) })}</h1>
-          <p>${t('dash.summary')}</p>
+          <p>${formatWeekRange(days[0].date, days[6].date)}</p>
         </div>
         <a class="btn" href="#/workouts/new">${t('wo.new')}</a>
       </div>
 
-      <div class="grid grid-stats">
-        <div class="card">
-          <p class="stat-label">${t('dash.workoutsWeek')}</p>
-          <p class="stat-value">${thisWeek.length}</p>
+      <div class="card week-card">
+        <div class="card-head">
+          <h2>${t('dash.week')}</h2>
+          <a href="#/progress">${t('nav.progress')}</a>
         </div>
-        <div class="card">
-          <p class="stat-label">${t('dash.setsWeek')}</p>
-          <p class="stat-value">${setsThisWeek}</p>
-        </div>
-        <div class="card">
-          <p class="stat-label">${t('dash.volumeWeek')}</p>
-          <p class="stat-value">${formatNumber(load.current.volume)} <small>kg</small></p>
-          <p class="stat-note">${loadNote(load)}</p>
-        </div>
-        <div class="card">
-          <p class="stat-label">${t('dash.totalWorkouts')}</p>
-          <p class="stat-value">${workouts.length}</p>
-        </div>
-        <div class="card">
-          <p class="stat-label">${t('dash.activeGoals')}</p>
-          <p class="stat-value">${activeGoals.length}</p>
+        <div class="week-strip">${days.map(renderDay).join('')}</div>
+        <div class="scoreboard">
+          <a class="score" href="#/workouts">
+            <span class="score-label">${t('dash.workoutsWeek')}</span>
+            <span class="score-value">${load.current.workouts}</span>
+            <span class="score-note">${t('dash.totalNote', { n: workouts.length })}</span>
+          </a>
+          <a class="score" href="#/progress">
+            <span class="score-label">${t('dash.volumeWeek')}</span>
+            <span class="score-value">${formatNumber(load.current.volume)} <small>kg</small></span>
+            <span class="score-note">${loadNote(load)}</span>
+          </a>
+          <a class="score" href="#/progress">
+            <span class="score-label">${t('dash.setsWeek')}</span>
+            <span class="score-value">${load.current.sets}</span>
+            <span class="score-note">${t('dash.minutesNote', { n: formatNumber(load.current.minutes) })}</span>
+          </a>
+          <a class="score" href="#/goals">
+            <span class="score-label">${t('dash.activeGoals')}</span>
+            <span class="score-value">${activeGoals.length}</span>
+            <span class="score-note">${t('dash.doneNote', { n: goals.length - activeGoals.length })}</span>
+          </a>
         </div>
       </div>
 
-      <div class="grid grid-two" style="margin-top: 1rem">
-        ${renderGoalCard(mainGoal, load.current)}
+      <div class="dash-grid">
         <div class="card">
           <div class="card-head">
-            <h2>${t('dash.last4')}</h2>
-            <a href="#/progress">${t('nav.progress')}</a>
+            <h2>${t('dash.recent')}</h2>
+            <a href="#/workouts">${t('common.all')}</a>
           </div>
-          ${renderWeekBars(weeks)}
+          ${renderRecentWorkouts(workouts.slice(0, 5))}
         </div>
-      </div>
-
-      <div class="card" style="margin-top: 1rem">
-        <div class="card-head">
-          <h2>${t('dash.recent')}</h2>
-          <a href="#/workouts">${t('common.all')}</a>
+        <div class="dash-side">
+          ${renderGoalCard(mainGoal, load.current)}
+          ${renderPlansCard(plans)}
         </div>
-        ${renderRecentWorkouts(workouts.slice(0, 5))}
       </div>
     </section>
   `);

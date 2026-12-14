@@ -1,4 +1,6 @@
 import { t } from './i18n.js';
+import { logo } from './logo.js';
+import { muscleFigure } from './muscles.js';
 import { themeToggle } from './theme.js';
 
 export function escapeHtml(value) {
@@ -23,6 +25,15 @@ export function langToggle() {
 // Бутоните за тема и език в горния десен ъгъл на страниците за вход/регистрация.
 export function authTools() {
   return `<div class="auth-tools">${themeToggle()}${langToggle()}</div>`;
+}
+
+export function authAside() {
+  return `
+    <div class="auth-aside" aria-hidden="true">
+      <span class="brand">${logo()}<span>SportTrack</span></span>
+      ${muscleFigure(['chest', 'shoulders', 'abs', 'back', 'glutes', 'quads'])}
+      <p class="auth-tagline">${t('auth.tagline')}</p>
+    </div>`;
 }
 
 export function showLoading() {
