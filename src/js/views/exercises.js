@@ -6,14 +6,17 @@ import { getLocale, t } from '../i18n.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateExercise } from '../validation.js';
+import { renderExerciseDetail } from './exercise.js';
 
 const FILTERS = ['all', 'mine', ...CATEGORIES];
 
 let filter = 'all';
 let editingId = null;
+let formOpen = false;
 
 window.addEventListener('hashchange', () => {
   editingId = null;
+  formOpen = false;
 });
 
 function sortByName(list) {
@@ -53,7 +56,7 @@ function renderList(exercises) {
         <li class="list-item exercise-item">
           ${muscleFigure(muscles)}
           <div class="list-item-main">
-            <p class="list-item-title">${escapeHtml(exercise.name)}</p>
+            <a class="list-item-title" href="#/exercises/${exercise.id}">${escapeHtml(exercise.name)}</a>
             <p class="list-item-meta">
               ${t(`category.${exercise.category}`)} · ${exercise.uses_weight ? t('ex.withWeight') : t('ex.noWeight')}
             </p>
@@ -70,7 +73,11 @@ function renderList(exercises) {
     </ul>`;
 }
 
-export async function renderExercises({ isCurrent }) {
+export async function renderExercises({ params = [], isCurrent }) {
+  if (params[0]) {
+    await renderExerciseDetail(params[0], isCurrent);
+    return;
+  }
   let exercises = await fetchExercises();
   if (!isCurrent()) {
     return;
@@ -83,10 +90,11 @@ export async function renderExercises({ isCurrent }) {
           <h1>${t('nav.exercises')}</h1>
           <p>${t('ex.subtitle')}</p>
         </div>
+        <button class="btn" type="button" data-open-form>${t('ex.new')}</button>
       </div>
 
       <div class="grid grid-two">
-        <div class="card">
+        <div class="card" id="exercise-form-card">
           <div class="card-head"><h2 id="exercise-form-title">${t('ex.new')}</h2></div>
           <form class="form" id="exercise-form" novalidate>
             <div class="alert" role="alert"></div>
@@ -116,7 +124,7 @@ export async function renderExercises({ isCurrent }) {
             </fieldset>
             <div class="form-actions">
               <button class="btn" type="submit">${t('ex.add')}</button>
-              <button class="btn btn-ghost" type="button" data-cancel-edit hidden>${t('common.cancel')}</button>
+              <button class="btn btn-ghost" type="button" data-cancel-edit>${t('common.cancel')}</button>
             </div>
           </form>
         </div>
@@ -141,12 +149,22 @@ export async function renderExercises({ isCurrent }) {
   const formTitle = main.querySelector('#exercise-form-title');
   const submitButton = form.querySelector('button[type="submit"]');
   const cancelButton = form.querySelector('[data-cancel-edit]');
+  const formCard = main.querySelector('#exercise-form-card');
+  const openButton = main.querySelector('[data-open-form]');
+
+  function showForm(open) {
+    formOpen = open;
+    formCard.hidden = !open;
+    openButton.hidden = open;
+  }
 
   function setEditing(exercise) {
     editingId = exercise?.id ?? null;
     formTitle.textContent = editingId ? t('ex.edit') : t('ex.new');
     submitButton.textContent = editingId ? t('common.saveChanges') : t('ex.add');
-    cancelButton.hidden = !editingId;
+    if (editingId) {
+      showForm(true);
+    }
     showFieldErrors(form, {});
     setFormAlert(form, '');
     if (exercise) {
@@ -162,7 +180,16 @@ export async function renderExercises({ isCurrent }) {
     }
   }
 
-  cancelButton.addEventListener('click', () => setEditing(null));
+  cancelButton.addEventListener('click', () => {
+    setEditing(null);
+    showForm(false);
+  });
+
+  openButton.addEventListener('click', () => {
+    setEditing(null);
+    showForm(true);
+    form.elements.name.focus();
+  });
 
   function refreshList() {
     const visible = applyFilter(exercises);
@@ -235,6 +262,7 @@ export async function renderExercises({ isCurrent }) {
       }
       setBusy(submitButton, false);
       setEditing(null);
+      showForm(false);
       refreshList();
       showToast(wasEditing ? t('ex.updated') : t('ex.added'), 'success');
     } catch (error) {
@@ -243,6 +271,8 @@ export async function renderExercises({ isCurrent }) {
     }
   });
 
+  const keepOpen = formOpen;
   setEditing(exercises.find((exercise) => exercise.id === editingId) ?? null);
+  showForm(keepOpen || Boolean(editingId));
   refreshList();
 }

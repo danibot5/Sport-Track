@@ -58,3 +58,58 @@ export function goalProgress(goal, workoutsThisWeek, volumeThisWeek = 0) {
   }
   return Math.min(100, Math.round((current / target) * 100));
 }
+
+function describeSet(item) {
+  const parts = [];
+  if (Number(item.repetitions) > 0) {
+    parts.push(t('unit.reps', { n: formatNumber(item.repetitions) }));
+  }
+  if (Number(item.weight_kg) > 0) {
+    parts.push(`@ ${formatNumber(item.weight_kg)} kg`);
+  }
+  if (Number(item.duration_minutes) > 0) {
+    parts.push(t('unit.minutes', { n: formatNumber(item.duration_minutes) }));
+  }
+  return parts.join(' ') || '—';
+}
+
+export function setsSummary(sets) {
+  const groups = [];
+  sets.forEach((item) => {
+    const text = describeSet(item);
+    const last = groups.at(-1);
+    if (last?.text === text) {
+      last.count += 1;
+    } else {
+      groups.push({ text, count: 1 });
+    }
+  });
+  return groups.map(({ text, count }) => (count > 1 ? `${count} × ${text}` : text)).join(', ');
+}
+
+export function recordValue(key, value) {
+  if (key === 'maxReps') {
+    return t('unit.reps', { n: formatNumber(value) });
+  }
+  if (key === 'minutes') {
+    return t('unit.minutes', { n: formatNumber(value) });
+  }
+  return `${formatNumber(value)} kg`;
+}
+
+export function nextStepText(step) {
+  if (!step) {
+    return null;
+  }
+  const values = { weight: formatNumber(step.weight), reps: step.reps, minutes: step.minutes };
+  if (step.kind === 'weight') {
+    return { text: t('next.weight', values), why: t('next.why.weight') };
+  }
+  if (step.kind === 'minutes') {
+    return { text: t('next.minutes', values), why: t('next.why.minutes') };
+  }
+  if (step.kind === 'reps') {
+    return { text: t('next.reps', values), why: t('next.why.more') };
+  }
+  return { text: step.weight > 0 ? t('next.sameWeight', values) : t('next.reps', values), why: t('next.why.even') };
+}

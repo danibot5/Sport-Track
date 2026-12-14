@@ -81,7 +81,7 @@ describe('цели', () => {
     await renderGoals({ isCurrent });
     document.querySelector('[data-edit="g3"]').click();
     await renderGoals({ isCurrent });
-    expect(document.querySelector('[data-cancel-edit]').hidden).toBe(false);
+    expect(document.querySelector('#goal-form-card').hidden).toBe(false);
     submit();
     await flush();
     expect(api.updateGoal).toHaveBeenCalledWith('g3', expect.anything());
@@ -122,5 +122,29 @@ describe('табло', () => {
     expect(text).toContain('Обем тази седмица');
     expect(text).toContain('500');
     expect(text).toContain('Няма база за сравнение');
+  });
+
+  it('показва „Първи стъпки“, докато не са направени тренировка, план и цел', async () => {
+    await renderDashboard({ isCurrent });
+    const steps = [...document.querySelectorAll('.start-steps li')];
+    expect(steps.map((step) => step.classList.contains('is-done'))).toEqual([true, false, true]);
+    expect(document.querySelector('.start-card').textContent).toContain('2 от 3');
+
+    api.fetchPlans.mockResolvedValueOnce([{ id: 'p1', name: 'План', plan_items: [{ id: 'i1' }] }]);
+    await renderDashboard({ isCurrent });
+    expect(document.querySelector('.start-card')).toBeNull();
+  });
+});
+
+describe('скрита форма', () => {
+  it('показва формата за цел само след натискане на бутона и я скрива при отказ', async () => {
+    await renderGoals({ isCurrent });
+    const card = document.querySelector('#goal-form-card');
+    expect(card.hidden).toBe(true);
+    document.querySelector('[data-open-form]').click();
+    expect(card.hidden).toBe(false);
+    expect(document.querySelector('[data-open-form]').hidden).toBe(true);
+    document.querySelector('[data-cancel-edit]').click();
+    expect(card.hidden).toBe(true);
   });
 });

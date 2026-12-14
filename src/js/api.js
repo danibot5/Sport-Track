@@ -66,7 +66,7 @@ export async function fetchWorkouts() {
   return unwrap(
     await supabase
       .from('workouts')
-      .select('id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(repetitions, weight_kg, duration_minutes)')
+      .select('id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(exercise_id, set_number, repetitions, weight_kg, duration_minutes)')
       .order('workout_date', { ascending: false })
       .order('created_at', { ascending: false })
   );

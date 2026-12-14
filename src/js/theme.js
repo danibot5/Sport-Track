@@ -1,7 +1,7 @@
 import { t } from './i18n.js';
 
 const STORAGE_KEY = 'sporttrack-theme';
-const THEME_COLORS = { light: '#0f766e', dark: '#0e1514' };
+const THEME_COLORS = { light: '#2f6bed', dark: '#0b1020' };
 
 function readStoredTheme() {
   try {

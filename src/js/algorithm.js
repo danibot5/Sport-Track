@@ -98,3 +98,92 @@ export function loadSummary(workouts, today = new Date()) {
   const change = percentChange(current.volume, previous.volume);
   return { current, previous, change, trend: trend(change) };
 }
+
+export function estimatedOneRepMax(repetitions, weight) {
+  const reps = positive(repetitions);
+  const kg = positive(weight);
+  if (reps === 0 || kg === 0) {
+    return 0;
+  }
+  return reps === 1 ? round(kg, 1) : round(kg * (1 + reps / 30), 1);
+}
+
+function summarizeSession(workout, sets) {
+  return {
+    workoutId: workout.id,
+    date: workout.workout_date,
+    sets,
+    volume: round(sets.reduce((sum, item) => sum + setVolume(item), 0)),
+    maxWeight: Math.max(0, ...sets.map((item) => (positive(item.repetitions) > 0 ? positive(item.weight_kg) : 0))),
+    bestOneRepMax: Math.max(0, ...sets.map((item) => estimatedOneRepMax(item.repetitions, item.weight_kg))),
+    maxReps: Math.max(0, ...sets.map((item) => positive(item.repetitions))),
+    minutes: sets.reduce((sum, item) => sum + positive(item.duration_minutes), 0)
+  };
+}
+
+export function exerciseSessions(workouts, exerciseId) {
+  return (workouts ?? [])
+    .map((workout) => {
+      const sets = (workout.workout_items ?? []).filter((item) => item.exercise_id === exerciseId);
+      return sets.length === 0 ? null : summarizeSession(workout, sets);
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export const RECORD_KEYS = ['maxWeight', 'bestOneRepMax', 'volume', 'maxReps', 'minutes'];
+
+export function personalRecords(sessions) {
+  return Object.fromEntries(RECORD_KEYS.map((key) => {
+    const best = sessions.reduce((top, session) => (session[key] > (top?.[key] ?? 0) ? session : top), null);
+    return [key, best ? { value: best[key], date: best.date, workoutId: best.workoutId } : null];
+  }));
+}
+
+function recordKind(session) {
+  if (session.maxWeight > 0) {
+    return ['maxWeight', 'bestOneRepMax'];
+  }
+  if (session.maxReps > 0) {
+    return ['maxReps'];
+  }
+  return ['minutes'];
+}
+
+export function findNewRecords(history, workout) {
+  const earlier = (history ?? []).filter((item) => item.id !== workout.id && item.workout_date <= workout.workout_date);
+  const ids = [...new Set((workout.workout_items ?? []).map((item) => item.exercise_id).filter(Boolean))];
+  return ids.flatMap((exerciseId) => {
+    const previous = exerciseSessions(earlier, exerciseId);
+    if (previous.length === 0) {
+      return [];
+    }
+    const records = personalRecords(previous);
+    const current = summarizeSession(workout, workout.workout_items.filter((item) => item.exercise_id === exerciseId));
+    const key = recordKind(current).find((name) => current[name] > (records[name]?.value ?? 0));
+    return key ? [{ exerciseId, key, value: current[key], previous: records[key]?.value ?? 0 }] : [];
+  });
+}
+
+export function nextStep(session, increment = 2.5) {
+  if (!session) {
+    return null;
+  }
+  const withReps = session.sets.filter((item) => positive(item.repetitions) > 0);
+  const weighted = withReps.filter((item) => positive(item.weight_kg) > 0);
+  if (weighted.length > 0) {
+    const top = Math.max(...weighted.map((item) => positive(item.weight_kg)));
+    const reps = weighted.filter((item) => positive(item.weight_kg) === top).map((item) => positive(item.repetitions));
+    return reps.every((count) => count >= reps[0])
+      ? { kind: 'weight', weight: round(top + increment), reps: reps[0] }
+      : { kind: 'even', weight: top, reps: reps[0] };
+  }
+  if (withReps.length > 0) {
+    const reps = withReps.map((item) => positive(item.repetitions));
+    return reps.every((count) => count >= reps[0])
+      ? { kind: 'reps', weight: 0, reps: reps[0] + 1 }
+      : { kind: 'even', weight: 0, reps: reps[0] };
+  }
+  const longest = Math.max(0, ...session.sets.map((item) => positive(item.duration_minutes)));
+  return longest > 0 ? { kind: 'minutes', minutes: longest + 1 } : null;
+}
