@@ -3,12 +3,13 @@ import { signUp } from '../auth.js';
 import { translateError } from '../errors.js';
 import { t } from '../i18n.js';
 import { navigate } from '../router.js';
-import { authTools, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { authAside, authTools, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateRegistration } from '../validation.js';
 
 export async function renderRegister() {
   const main = setView(`
     <section class="auth-wrap">
+      ${authAside()}
       <div class="card auth-card">
         ${authTools()}
         <a class="brand" href="#/login">${logo()}<span>SportTrack</span></a>

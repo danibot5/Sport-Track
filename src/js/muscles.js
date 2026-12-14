@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 export const MUSCLES = ['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'back', 'traps', 'lowerBack', 'glutes', 'quads', 'hamstrings', 'calves'];
 
 const oval = (cx, cy, rx, ry, turn) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${turn} ${cx} ${cy})"/>`;
@@ -36,6 +38,22 @@ const BACK = {
   hamstrings: path('M3.2,112C7.5,113.5 12.5,113 17,110.5C17.5,119 16.5,127 15,134C12.5,137 8.5,137 6,134.5C5.5,127 4,119 3.2,112Z'),
   calves: oval(10.2, 156, 4.4, 12, 2)
 };
+
+export function musclesUsed(items) {
+  const used = new Set((items ?? []).flatMap((item) => item.exercise?.muscles ?? []));
+  return MUSCLES.filter((muscle) => used.has(muscle));
+}
+
+export function muscleCard(muscles) {
+  return `
+    <div class="card">
+      <div class="card-head"><h2>${t('wo.muscles')}</h2></div>
+      ${muscleFigure(muscles)}
+      ${muscles.length
+        ? `<ul class="muscle-list">${muscles.map((muscle) => `<li>${t(`muscle.${muscle}`)}</li>`).join('')}</ul>`
+        : `<p class="empty">${t('wo.noMuscles')}</p>`}
+    </div>`;
+}
 
 export function muscleFigure(active = []) {
   const view = (muscles, x) => `<g transform="translate(${x} 0)">${BODY}${Object.entries(muscles)

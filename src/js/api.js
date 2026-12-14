@@ -66,7 +66,7 @@ export async function fetchWorkouts() {
   return unwrap(
     await supabase
       .from('workouts')
-      .select('id, title, workout_date, notes, plan:plans(name), workout_items(repetitions, weight_kg, duration_minutes)')
+      .select('id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(repetitions, weight_kg, duration_minutes)')
       .order('workout_date', { ascending: false })
       .order('created_at', { ascending: false })
   );
@@ -77,7 +77,7 @@ export async function fetchWorkout(id) {
     await supabase
       .from('workouts')
       .select(
-        'id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(id, set_number, repetitions, weight_kg, duration_minutes, exercise:exercises(id, name, uses_weight))'
+        'id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(id, set_number, repetitions, weight_kg, duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
       )
       .eq('id', id)
       .maybeSingle()
@@ -144,7 +144,7 @@ export async function fetchPlans() {
     await supabase
       .from('plans')
       .select(
-        'id, name, description, created_at, plan_items(id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes, exercise:exercises(id, name, uses_weight))'
+        'id, name, description, created_at, plan_items(id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
       )
       .order('created_at')
   );
@@ -157,7 +157,7 @@ export async function fetchPlan(id) {
     await supabase
       .from('plans')
       .select(
-        'id, name, description, plan_items(id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes, exercise:exercises(id, name, uses_weight))'
+        'id, name, description, plan_items(id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
       )
       .eq('id', id)
       .maybeSingle()

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const exercises = [
-  { id: 'squat', user_id: null, name: 'Клек с щанга', category: 'strength', uses_weight: true },
+  { id: 'squat', user_id: null, name: 'Клек с щанга', category: 'strength', uses_weight: true, muscles: ['quads', 'glutes'] },
   { id: 'own', user_id: 'u1', name: 'Мое упражнение', category: 'other', uses_weight: true, muscles: ['abs'] }
 ];
 const plan = {
@@ -33,6 +33,7 @@ vi.mock('../src/js/auth.js', () => ({ getUser: () => ({ id: 'u1' }) }));
 const api = await import('../src/js/api.js');
 const { renderWorkouts } = await import('../src/js/views/workouts.js');
 const { renderExercises } = await import('../src/js/views/exercises.js');
+const { renderPlans } = await import('../src/js/views/plans.js');
 
 const isCurrent = () => true;
 
@@ -74,6 +75,26 @@ describe('форма за тренировка', () => {
   it('показва съобщение за несъществуващ план', async () => {
     await renderWorkouts({ params: ['new', 'missing'], isCurrent });
     expect(document.querySelector('#workout-form')).toBeNull();
+    expect(document.body.textContent).toContain('Планът не е намерен');
+  });
+});
+
+describe('страница на план', () => {
+  it('свързва плана с упражненията, мускулите и тренировките по него', async () => {
+    api.fetchWorkouts.mockResolvedValueOnce([
+      { id: 'w1', plan_id: 'p1', title: 'Цяло тяло А', workout_date: '2026-12-12', workout_items: [{ repetitions: 8, weight_kg: 40 }] },
+      { id: 'w2', plan_id: null, title: 'Друга', workout_date: '2026-12-10', workout_items: [] }
+    ]);
+    await renderPlans({ params: ['p1'], isCurrent });
+    expect(document.querySelector('h1').textContent).toBe('Цяло тяло А');
+    expect(document.querySelector('a[href="#/workouts/new/p1"]')).not.toBeNull();
+    expect(document.querySelector('a[href="#/plans/p1/edit"]')).not.toBeNull();
+    expect([...document.querySelectorAll('.list a')].map((link) => link.getAttribute('href'))).toEqual(['#/workouts/w1']);
+    expect([...document.querySelectorAll('[data-muscle].on')].map((node) => node.dataset.muscle)).toEqual(expect.arrayContaining(['quads', 'glutes']));
+  });
+
+  it('показва съобщение за непознат план', async () => {
+    await renderPlans({ params: ['missing'], isCurrent });
     expect(document.body.textContent).toContain('Планът не е намерен');
   });
 });

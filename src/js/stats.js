@@ -1,41 +1,40 @@
-import { addDays, parseIsoDate, startOfWeek, toIsoDate } from './format.js';
-
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+import { workoutMinutes, workoutVolume } from './algorithm.js';
+import { addDays, formatNumber, parseIsoDate, startOfWeek, toIsoDate } from './format.js';
+import { t, tn } from './i18n.js';
 
 export function setCount(workout) {
   return workout.workout_items?.length ?? 0;
 }
 
-export function workoutsInWeek(workouts, today = new Date()) {
-  const weekStart = startOfWeek(today);
-  const weekEnd = addDays(weekStart, 7);
-  return workouts.filter((workout) => {
-    const date = parseIsoDate(workout.workout_date);
-    return date >= weekStart && date < weekEnd;
+export function workoutLoad(workout) {
+  const volume = workoutVolume(workout);
+  if (volume > 0) {
+    return `${formatNumber(volume)} kg`;
+  }
+  const minutes = workoutMinutes(workout);
+  return minutes > 0 ? t('unit.minutes', { n: formatNumber(minutes) }) : tn('plural.sets', setCount(workout));
+}
+
+export function weekDays(workouts, today = new Date()) {
+  const start = startOfWeek(today);
+  const todayIso = toIsoDate(today);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(start, index);
+    const iso = toIsoDate(date);
+    return { date, iso, isToday: iso === todayIso, workouts: workouts.filter((workout) => workout.workout_date === iso) };
   });
 }
 
-export function weeklyWorkoutCounts(workouts, weeks = 8, today = new Date()) {
-  const currentWeekStart = startOfWeek(today);
-  const buckets = [];
-  for (let index = weeks - 1; index >= 0; index -= 1) {
-    const start = addDays(currentWeekStart, -7 * index);
-    buckets.push({ weekStart: toIsoDate(start), workouts: 0, sets: 0 });
-  }
-  const firstStart = parseIsoDate(buckets[0].weekStart);
+export function groupByWeek(workouts) {
+  const weeks = new Map();
   workouts.forEach((workout) => {
-    const date = parseIsoDate(workout.workout_date);
-    if (date < firstStart) {
-      return;
+    const key = toIsoDate(startOfWeek(parseIsoDate(workout.workout_date)));
+    if (!weeks.has(key)) {
+      weeks.set(key, []);
     }
-    const bucketIndex = Math.round((startOfWeek(date) - firstStart) / WEEK_MS);
-    const bucket = buckets[bucketIndex];
-    if (bucket) {
-      bucket.workouts += 1;
-      bucket.sets += setCount(workout);
-    }
+    weeks.get(key).push(workout);
   });
-  return buckets;
+  return [...weeks.entries()].map(([weekStart, items]) => ({ weekStart, workouts: items }));
 }
 
 export function goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek = 0) {
