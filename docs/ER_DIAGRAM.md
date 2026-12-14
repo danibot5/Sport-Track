@@ -11,6 +11,8 @@ erDiagram
   PROFILES ||--o{ PLANS : "съставя"
   PROFILES ||--o{ WORKOUTS : "записва"
   PROFILES ||--o{ GOALS : "поставя"
+  PROFILES ||--o{ BODY_WEIGHTS : "записва"
+  EXERCISES |o--o{ GOALS : "е цел на"
   PLANS ||--o{ PLAN_ITEMS : "съдържа"
   EXERCISES ||--o{ PLAN_ITEMS : "е включено в"
   PLANS |o--o{ WORKOUTS : "е основа за"
@@ -56,6 +58,7 @@ erDiagram
     text title "2-80 символа"
     date workout_date
     text notes "до 1000 символа"
+    smallint rpe "трудност 1-10, може NULL"
     timestamptz created_at
   }
   WORKOUT_ITEMS {
@@ -71,11 +74,19 @@ erDiagram
     uuid id PK
     uuid user_id FK
     text title "2-80 символа"
-    text goal_type "workouts_per_week | weekly_volume | custom"
+    text goal_type "workouts_per_week | weekly_volume | exercise_weight | custom"
+    uuid exercise_id FK "само при exercise_weight"
     numeric target_value "> 0"
     text unit "1-20 символа"
     date due_date
     boolean completed
+    timestamptz created_at
+  }
+  BODY_WEIGHTS {
+    uuid id PK
+    uuid user_id FK
+    date measured_on "по един запис на ден"
+    numeric weight_kg "20-400"
     timestamptz created_at
   }
 ```
@@ -90,7 +101,8 @@ erDiagram
 | `plan_items` | `id` | `plan_id → plans.id`, `exercise_id → exercises.id` | изтриват се с плана; упражнение в план не може да се изтрие |
 | `workouts` | `id` | `user_id → profiles.id`, `plan_id → plans.id` | изтриват се с профила; при изтрит план `plan_id` става `NULL` |
 | `workout_items` | `id` | `workout_id → workouts.id`, `exercise_id → exercises.id` | изтриват се с тренировката; използвано упражнение не може да се изтрие |
-| `goals` | `id` | `user_id → profiles.id` | изтриват се с профила |
+| `goals` | `id` | `user_id → profiles.id`, `exercise_id → exercises.id` | изтриват се с профила; целта по упражнение се изтрива с упражнението |
+| `body_weights` | `id` | `user_id → profiles.id` | изтриват се с профила; уникални по потребител и дата |
 
 ## Ограничения (constraints)
 
@@ -109,7 +121,7 @@ RLS е включен за всички таблици. Политиките в�
 | --- | --- | --- |
 | `profiles` | само собствения профил (админ вижда всички) | може да се променя само `display_name` на собствения профил; `role` не може да се смени от приложението |
 | `exercises` | общите (`user_id is null`) + собствените | само собствените; общите – само админ |
-| `plans`, `workouts`, `goals` | само собствените (`user_id = auth.uid()`) | само собствените |
+| `plans`, `workouts`, `goals`, `body_weights` | само собствените (`user_id = auth.uid()`) | само собствените |
 | `plan_items` | само ако планът е собствен | само в собствен план и само с достъпно упражнение |
 | `workout_items` | само ако тренировката е собствена | само в собствена тренировка и само с достъпно упражнение |
 

@@ -38,7 +38,7 @@ function usedKeys() {
   ['workouts_per_week', 'weekly_volume', 'custom'].forEach((type) => keys.add(`goalType.${type}`));
   ['up', 'down', 'same', 'none'].forEach((trend) => keys.add(`load.${trend}`));
   ['all', 'active', 'completed'].forEach((filter) => keys.add(`goals.filter.${filter}`));
-  ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress'].forEach((route) => keys.add(`nav.${route}`));
+  ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress', 'profile'].forEach((route) => keys.add(`nav.${route}`));
   return [...keys];
 }
 

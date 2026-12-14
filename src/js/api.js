@@ -66,7 +66,7 @@ export async function fetchWorkouts() {
   return unwrap(
     await supabase
       .from('workouts')
-      .select('id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(exercise_id, set_number, repetitions, weight_kg, duration_minutes)')
+      .select('id, plan_id, title, workout_date, notes, rpe, plan:plans(name), workout_items(exercise_id, set_number, repetitions, weight_kg, duration_minutes)')
       .order('workout_date', { ascending: false })
       .order('created_at', { ascending: false })
   );
@@ -77,7 +77,7 @@ export async function fetchWorkout(id) {
     await supabase
       .from('workouts')
       .select(
-        'id, plan_id, title, workout_date, notes, plan:plans(name), workout_items(id, set_number, repetitions, weight_kg, duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
+        'id, plan_id, title, workout_date, notes, rpe, plan:plans(name), workout_items(id, set_number, repetitions, weight_kg, duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
       )
       .eq('id', id)
       .maybeSingle()
@@ -88,12 +88,13 @@ export async function fetchWorkout(id) {
   return workout;
 }
 
-function workoutRow({ title, workoutDate, notes, planId }) {
+function workoutRow({ title, workoutDate, notes, planId, rpe }) {
   return {
     title: title.trim(),
     workout_date: workoutDate,
     notes: textOrNull(notes),
-    plan_id: planId || null
+    plan_id: planId || null,
+    rpe: emptyToNull(rpe)
   };
 }
 
@@ -218,16 +219,17 @@ export async function fetchGoals() {
   return unwrap(
     await supabase
       .from('goals')
-      .select('id, title, goal_type, target_value, unit, due_date, completed, created_at')
+      .select('id, title, goal_type, exercise_id, target_value, unit, due_date, completed, created_at')
       .order('completed')
       .order('due_date', { ascending: true, nullsFirst: false })
   );
 }
 
-function goalRow({ title, goalType, targetValue, unit, dueDate }) {
+function goalRow({ title, goalType, exerciseId, targetValue, unit, dueDate }) {
   return {
     title: title.trim(),
     goal_type: goalType,
+    exercise_id: goalType === 'exercise_weight' ? exerciseId : null,
     target_value: Number(targetValue),
     unit: unit.trim(),
     due_date: textOrNull(dueDate)
@@ -248,4 +250,33 @@ export async function setGoalCompleted(id, completed) {
 
 export async function deleteGoal(id) {
   return unwrap(await supabase.from('goals').delete().eq('id', id));
+}
+
+export async function fetchBodyWeights() {
+  return unwrap(await supabase.from('body_weights').select('id, measured_on, weight_kg').order('measured_on'));
+}
+
+export async function saveBodyWeight({ measuredOn, weightKg }) {
+  return unwrap(
+    await supabase
+      .from('body_weights')
+      .upsert({ user_id: getUser().id, measured_on: measuredOn, weight_kg: Number(weightKg) }, { onConflict: 'user_id,measured_on' })
+      .select()
+      .single()
+  );
+}
+
+export async function deleteBodyWeight(id) {
+  return unwrap(await supabase.from('body_weights').delete().eq('id', id));
+}
+
+export async function updateProfile(displayName) {
+  return unwrap(
+    await supabase
+      .from('profiles')
+      .update({ display_name: displayName.trim() })
+      .eq('id', getUser().id)
+      .select('id, display_name, role')
+      .single()
+  );
 }
