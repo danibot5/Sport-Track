@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimatedOneRepMax, exerciseSessions, findNewRecords, loadSummary, nextStep, percentChange, personalRecords, setVolume, trend, weeklyLoad, workoutMinutes, workoutVolume } from '../src/js/algorithm.js';
+import { activityCalendar, muscleLevel, muscleLoad, weekStreak, estimatedOneRepMax, exerciseSessions, findNewRecords, loadSummary, nextStep, percentChange, personalRecords, setVolume, trend, weeklyLoad, workoutMinutes, workoutVolume } from '../src/js/algorithm.js';
 
 const today = new Date(2026, 10, 12); // четвъртък, 12.11.2026; седмицата започва на 09.11
 
@@ -230,5 +230,37 @@ describe('nextStep (предложение за следващата трени�
     expect(nextStep(bodyweight)).toEqual({ kind: 'reps', weight: 0, reps: 11 });
     expect(nextStep(exerciseSessions(history, 'run')[0])).toEqual({ kind: 'minutes', minutes: 21 });
     expect(nextStep(undefined)).toBeNull();
+  });
+});
+
+describe('постоянство и мускули (версия 3)', () => {
+  const monday = new Date(2026, 11, 14);
+  const on = (date, items = [{ exercise_id: 'squat', repetitions: 8, weight_kg: 40 }]) => ({ workout_date: date, workout_items: items });
+
+  it('брои поредните седмици и не прекъсва поредицата заради текущата, още незавършена седмица', () => {
+    const workouts = [on('2026-12-08'), on('2026-12-10'), on('2026-12-02'), on('2026-11-25'), on('2026-11-10')];
+    expect(weekStreak(workouts, 1, monday)).toBe(3);
+    expect(weekStreak(workouts, 2, monday)).toBe(1);
+    expect(weekStreak([...workouts, on('2026-12-14')], 1, monday)).toBe(4);
+    expect(weekStreak([], 3, monday)).toBe(0);
+  });
+
+  it('подрежда календара на 12 седмици от понеделник до неделя и отбелязва бъдещите дни', () => {
+    const calendar = activityCalendar([on('2026-12-14'), on('2026-12-14'), on('2026-09-28'), on('2026-09-21')], 12, monday);
+    expect(calendar).toHaveLength(12);
+    expect(calendar[0][0].iso).toBe('2026-09-28');
+    expect(calendar[0][0].count).toBe(1);
+    expect(calendar[11][0]).toEqual({ iso: '2026-12-14', count: 2, future: false });
+    expect(calendar[11][1].future).toBe(true);
+  });
+
+  it('брои сериите по мускули само за текущата седмица', () => {
+    const muscles = { squat: ['quads', 'glutes'], bench: ['chest'] };
+    const workouts = [
+      on('2026-12-15', [{ exercise_id: 'squat' }, { exercise_id: 'squat' }, { exercise_id: 'bench' }]),
+      on('2026-12-07', [{ exercise_id: 'bench' }])
+    ];
+    expect(muscleLoad(workouts, muscles, monday)).toEqual({ quads: 2, glutes: 2, chest: 1 });
+    expect([0, 1, 4, 5, 9, 10].map(muscleLevel)).toEqual([0, 1, 1, 2, 2, 3]);
   });
 });

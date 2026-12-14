@@ -1,9 +1,9 @@
-import { createGoal, deleteGoal, fetchGoals, fetchWorkouts, setGoalCompleted, updateGoal } from '../api.js';
+import { createGoal, deleteGoal, fetchExercises, fetchGoals, fetchWorkouts, setGoalCompleted, updateGoal } from '../api.js';
 import { loadSummary } from '../algorithm.js';
 import { translateError } from '../errors.js';
 import { formatDate, formatNumber, GOAL_TYPES } from '../format.js';
 import { t } from '../i18n.js';
-import { goalCurrentValue, goalProgress } from '../stats.js';
+import { bestWeightFor, goalCurrentValue, goalProgress } from '../stats.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateGoal } from '../validation.js';
 
@@ -22,7 +22,7 @@ export function goalUnit(goal) {
   if (goal.goal_type === 'workouts_per_week') {
     return t('unit.workouts');
   }
-  if (goal.goal_type === 'weekly_volume') {
+  if (goal.goal_type === 'weekly_volume' || goal.goal_type === 'exercise_weight') {
     return 'kg';
   }
   return goal.unit;
@@ -42,10 +42,12 @@ function applyFilter(goals) {
   return goals;
 }
 
-function renderGoal(goal, week) {
-  const progress = goalProgress(goal, week.workouts, week.volume);
-  const current = goalCurrentValue(goal, week.workouts, week.volume);
-  const meta = [t(`goalType.${goal.goal_type}`), t('dash.target', { value: goalTarget(goal) })];
+function renderGoal(goal, { week, workouts, exercises }) {
+  const best = bestWeightFor(goal, workouts);
+  const progress = goalProgress(goal, week.workouts, week.volume, best);
+  const current = goalCurrentValue(goal, week.workouts, week.volume, best);
+  const exercise = exercises.find((item) => item.id === goal.exercise_id);
+  const meta = [exercise ? exercise.name : t(`goalType.${goal.goal_type}`), t('dash.target', { value: goalTarget(goal) })];
   if (goal.due_date) {
     meta.push(t('dash.due', { date: formatDate(goal.due_date) }));
   }
@@ -64,7 +66,7 @@ function renderGoal(goal, week) {
             <div class="progress-bar" style="width: ${progress}%"></div>
           </div>`}
         ${goal.completed || current === null ? '' : `
-          <p class="stat-note">${t('dash.weekProgress', { done: formatNumber(current), value: goalTarget(goal), percent: progress })}</p>`}
+          <p class="stat-note">${t(goal.goal_type === 'exercise_weight' ? 'goals.recordProgress' : 'dash.weekProgress', { done: formatNumber(current), value: goalTarget(goal), percent: progress })}</p>`}
         <div class="item-actions">
           <button class="btn btn-small" type="button" data-toggle="${goal.id}">${goal.completed ? t('goals.reopen') : t('goals.complete')}</button>
           <button class="btn btn-ghost btn-small" type="button" data-edit="${goal.id}">${t('common.edit')}</button>
@@ -75,11 +77,12 @@ function renderGoal(goal, week) {
 }
 
 export async function renderGoals({ isCurrent }) {
-  let [goals, workouts] = await Promise.all([fetchGoals(), fetchWorkouts()]);
+  let [goals, workouts, exercises] = await Promise.all([fetchGoals(), fetchWorkouts(), fetchExercises()]);
   if (!isCurrent()) {
     return;
   }
   const week = loadSummary(workouts).current;
+  const context = { week, workouts, exercises };
 
   const main = setView(`
     <section>
@@ -108,6 +111,14 @@ export async function renderGoals({ isCurrent }) {
               </select>
               <p class="field-hint" id="goal-type-hint">${t('goals.typeHint')}</p>
               <p class="field-error" data-error-for="goalType"></p>
+            </div>
+            <div class="field goal-exercise-field">
+              <label for="goal-exercise">${t('wo.exercise')}</label>
+              <select id="goal-exercise" name="exerciseId">
+                <option value="">${t('goals.chooseExercise')}</option>
+                ${exercises.map((exercise) => `<option value="${exercise.id}">${escapeHtml(exercise.name)}</option>`).join('')}
+              </select>
+              <p class="field-error" data-error-for="exerciseId"></p>
             </div>
             <div class="field">
               <label for="goal-target">${t('goals.targetValue')}</label>
@@ -164,7 +175,7 @@ export async function renderGoals({ isCurrent }) {
     const visible = applyFilter(goals);
     listContainer.innerHTML = visible.length === 0
       ? `<p class="empty">${goals.length === 0 ? t('goals.empty') : t('goals.emptyFilter')}</p>`
-      : `<ul class="list">${visible.map((goal) => renderGoal(goal, week)).join('')}</ul>`;
+      : `<ul class="list">${visible.map((goal) => renderGoal(goal, context)).join('')}</ul>`;
     countBadge.textContent = t('ex.count', { n: visible.length });
   }
 
@@ -181,6 +192,7 @@ export async function renderGoals({ isCurrent }) {
     if (goal) {
       form.elements.title.value = goal.title;
       form.elements.goalType.value = goal.goal_type;
+      form.elements.exerciseId.value = goal.exercise_id ?? '';
       form.elements.targetValue.value = goal.target_value;
       form.elements.unit.value = goal.unit;
       form.elements.dueDate.value = goal.due_date ?? '';
@@ -255,6 +267,7 @@ export async function renderGoals({ isCurrent }) {
     const values = {
       title: form.elements.title.value,
       goalType,
+      exerciseId: form.elements.exerciseId.value,
       targetValue: form.elements.targetValue.value,
       unit: goalType === 'custom' ? form.elements.unit.value : goalUnit({ goal_type: goalType }),
       dueDate: form.elements.dueDate.value

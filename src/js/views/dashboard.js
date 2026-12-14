@@ -1,9 +1,10 @@
-import { fetchGoals, fetchPlans, fetchWorkouts } from '../api.js';
-import { loadSummary } from '../algorithm.js';
+import { fetchExercises, fetchGoals, fetchPlans, fetchWorkouts } from '../api.js';
+import { loadSummary, muscleLevel, muscleLoad, weekStreak } from '../algorithm.js';
 import { getDisplayName } from '../auth.js';
 import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { goalCurrentValue, goalProgress, setCount, weekDays, workoutLoad } from '../stats.js';
+import { bestWeightFor, goalCurrentValue, goalProgress, setCount, weekDays, workoutLoad } from '../stats.js';
+import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
 import { goalTarget } from './goals.js';
 
@@ -32,7 +33,30 @@ function renderDay(day) {
   return `<a class="${classes}" href="${href}"${current}>${body}</a>`;
 }
 
-function renderGoalCard(goal, week) {
+function renderMuscleCard(counts) {
+  const levels = Object.fromEntries(MUSCLES.map((muscle) => [muscle, muscleLevel(counts[muscle] ?? 0)]));
+  const missed = MUSCLES.filter((muscle) => !counts[muscle]);
+  const trained = MUSCLES.length - missed.length;
+  return `
+    <div class="card muscle-week">
+      <div class="card-head"><h2>${t('dash.muscles')}</h2></div>
+      <div class="muscle-week-body">
+        ${muscleFigure([], levels)}
+        <div>
+          <ul class="level-legend">
+            ${[1, 2, 3].map((level) => `<li><span class="swatch" data-level="${level}"></span>${t(`dash.level${level}`)}</li>`).join('')}
+          </ul>
+          ${trained === 0
+            ? `<p class="empty">${t('dash.noMuscles')}</p>`
+            : missed.length === 0
+              ? `<p class="stat-note">${t('dash.allMuscles')}</p>`
+              : `<p class="stat-note">${t('dash.missed')}</p><ul class="muscle-list muscle-list-muted">${missed.map((muscle) => `<li>${t(`muscle.${muscle}`)}</li>`).join('')}</ul>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderGoalCard(goal, week, workouts) {
   if (!goal) {
     return `
       <div class="card">
@@ -41,7 +65,8 @@ function renderGoalCard(goal, week) {
         <div class="card-actions"><a class="btn btn-ghost btn-small" href="#/goals">${t('goals.new')}</a></div>
       </div>`;
   }
-  const progress = goalProgress(goal, week.workouts, week.volume);
+  const best = bestWeightFor(goal, workouts);
+  const progress = goalProgress(goal, week.workouts, week.volume, best);
   const target = goalTarget(goal);
   const progressHtml = progress === null
     ? `<p class="stat-note">${t('dash.target', { value: target })}</p>`
@@ -49,7 +74,7 @@ function renderGoalCard(goal, week) {
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}" aria-label="${t('dash.goalProgress')}">
         <div class="progress-bar" style="width: ${progress}%"></div>
       </div>
-      <p class="stat-note">${t('dash.weekProgress', { done: formatNumber(goalCurrentValue(goal, week.workouts, week.volume)), value: target, percent: progress })}</p>`;
+      <p class="stat-note">${t(goal.goal_type === 'exercise_weight' ? 'goals.recordProgress' : 'dash.weekProgress', { done: formatNumber(goalCurrentValue(goal, week.workouts, week.volume, best)), value: target, percent: progress })}</p>`;
   return `
     <div class="card">
       <div class="card-head">
@@ -136,7 +161,7 @@ function renderRecentWorkouts(workouts) {
 }
 
 export async function renderDashboard({ isCurrent }) {
-  const [workouts, goals, plans] = await Promise.all([fetchWorkouts(), fetchGoals(), fetchPlans()]);
+  const [workouts, goals, plans, exercises] = await Promise.all([fetchWorkouts(), fetchGoals(), fetchPlans(), fetchExercises()]);
   if (!isCurrent()) {
     return;
   }
@@ -145,6 +170,9 @@ export async function renderDashboard({ isCurrent }) {
   const load = loadSummary(workouts);
   const activeGoals = goals.filter((goal) => !goal.completed);
   const mainGoal = activeGoals.find((goal) => goal.goal_type !== 'custom') ?? activeGoals[0];
+  const weeklyGoal = activeGoals.find((goal) => goal.goal_type === 'workouts_per_week');
+  const streak = weekStreak(workouts, weeklyGoal?.target_value ?? 1);
+  const counts = muscleLoad(workouts, Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.muscles ?? []])));
 
   setView(`
     <section>
@@ -168,7 +196,7 @@ export async function renderDashboard({ isCurrent }) {
           <a class="score" href="#/workouts">
             <span class="score-label">${t('dash.workoutsWeek')}</span>
             <span class="score-value">${load.current.workouts}</span>
-            <span class="score-note">${t('dash.totalNote', { n: workouts.length })}</span>
+            <span class="score-note">${t('dash.streakNote', { n: streak })}</span>
           </a>
           <a class="score" href="#/progress">
             <span class="score-label">${t('dash.volumeWeek')}</span>
@@ -193,15 +221,18 @@ export async function renderDashboard({ isCurrent }) {
       </div>
 
       <div class="dash-grid">
-        <div class="card">
-          <div class="card-head">
-            <h2>${t('dash.recent')}</h2>
-            <a href="#/workouts">${t('common.all')}</a>
+        <div class="dash-side">
+          <div class="card">
+            <div class="card-head">
+              <h2>${t('dash.recent')}</h2>
+              <a href="#/workouts">${t('common.all')}</a>
+            </div>
+            ${renderRecentWorkouts(workouts.slice(0, 5))}
           </div>
-          ${renderRecentWorkouts(workouts.slice(0, 5))}
+          ${renderMuscleCard(counts)}
         </div>
         <div class="dash-side">
-          ${renderGoalCard(mainGoal, load.current)}
+          ${renderGoalCard(mainGoal, load.current, workouts)}
           ${renderPlansCard(plans)}
         </div>
       </div>

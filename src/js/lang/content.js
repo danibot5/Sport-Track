@@ -25,5 +25,6 @@ export default [
   ['Седмичен обем 3000 kg', 'Weekly volume 3000 kg'],
   ['Да избягам 5 km без спиране', 'Run 5 km without stopping'],
   ['Демо ученик', 'Demo student'],
+  ['Клек с 50 kg', 'Squat 50 kg'],
   ['тренировки', 'workouts']
 ];

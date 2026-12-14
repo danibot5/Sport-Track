@@ -41,6 +41,7 @@ begin
   values (uid, 'Демо ученик')
   on conflict (id) do update set display_name = excluded.display_name;
 
+  delete from public.body_weights where user_id = uid;
   delete from public.goals where user_id = uid;
   delete from public.workouts where user_id = uid;
   delete from public.plans where user_id = uid;
@@ -124,6 +125,14 @@ begin
 
   insert into public.goals (user_id, title, goal_type, target_value, unit, due_date, completed)
   values (uid, 'Да избягам 5 km без спиране', 'custom', 5, 'km', current_date - 3, true);
+
+  insert into public.goals (user_id, title, goal_type, exercise_id, target_value, unit, due_date)
+  values (uid, 'Клек с 50 kg', 'exercise_weight', squat, 50, 'kg', current_date + 60);
+
+  insert into public.body_weights (user_id, measured_on, weight_kg) values
+    (uid, current_date - 14, 72.4),
+    (uid, current_date - 7, 72.1),
+    (uid, current_date, 71.8);
 
   raise notice 'Демо данните за % са създадени.', demo_email;
 end;

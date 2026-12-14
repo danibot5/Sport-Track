@@ -13,6 +13,7 @@ import { renderWorkouts } from './views/workouts.js';
 import { renderPlans } from './views/plans.js';
 import { renderGoals } from './views/goals.js';
 import { renderProgress } from './views/progress.js';
+import { renderProfile } from './views/profile.js';
 import { renderSetupNotice } from './views/setup.js';
 
 const ROUTES = {
@@ -23,7 +24,8 @@ const ROUTES = {
   plans: renderPlans,
   exercises: renderExercises,
   goals: renderGoals,
-  progress: renderProgress
+  progress: renderProgress,
+  profile: renderProfile
 };
 
 const header = document.getElementById('app-header');

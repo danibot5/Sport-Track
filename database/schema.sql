@@ -1,3 +1,4 @@
+drop table if exists public.body_weights cascade;
 drop table if exists public.goals cascade;
 drop table if exists public.workout_items cascade;
 drop table if exists public.workouts cascade;
@@ -56,6 +57,7 @@ create table public.workouts (
   title text not null check (char_length(trim(title)) between 2 and 80),
   workout_date date not null default current_date,
   notes text check (notes is null or char_length(notes) <= 1000),
+  rpe smallint check (rpe is null or rpe between 1 and 10),
   created_at timestamptz not null default now()
 );
 
@@ -74,12 +76,23 @@ create table public.goals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
   title text not null check (char_length(trim(title)) between 2 and 80),
-  goal_type text not null default 'workouts_per_week' check (goal_type in ('workouts_per_week', 'weekly_volume', 'custom')),
+  goal_type text not null default 'workouts_per_week' check (goal_type in ('workouts_per_week', 'weekly_volume', 'custom', 'exercise_weight')),
+  exercise_id uuid references public.exercises (id) on delete cascade,
   target_value numeric(10, 2) not null check (target_value > 0),
   unit text not null check (char_length(trim(unit)) between 1 and 20),
   due_date date,
   completed boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint goals_exercise_matches_type check ((goal_type = 'exercise_weight') = (exercise_id is not null))
+);
+
+create table public.body_weights (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  measured_on date not null default current_date,
+  weight_kg numeric(5, 2) not null check (weight_kg between 20 and 400),
+  created_at timestamptz not null default now(),
+  unique (user_id, measured_on)
 );
 
 create index exercises_user_id_idx on public.exercises (user_id);
@@ -91,6 +104,7 @@ create index workouts_plan_id_idx on public.workouts (plan_id);
 create index workout_items_workout_id_idx on public.workout_items (workout_id);
 create index workout_items_exercise_id_idx on public.workout_items (exercise_id);
 create index goals_user_id_idx on public.goals (user_id);
+create index goals_exercise_id_idx on public.goals (exercise_id);
 
 create function public.is_admin()
 returns boolean
@@ -150,6 +164,7 @@ alter table public.plan_items enable row level security;
 alter table public.workouts enable row level security;
 alter table public.workout_items enable row level security;
 alter table public.goals enable row level security;
+alter table public.body_weights enable row level security;
 
 revoke update on public.profiles from authenticated;
 grant update (display_name) on public.profiles to authenticated;
@@ -225,7 +240,21 @@ create policy "workout_items_all_own" on public.workout_items
 create policy "goals_all_own" on public.goals
   for all to authenticated
   using (user_id = (select auth.uid()))
+  with check (
+    user_id = (select auth.uid())
+    and (
+      goals.exercise_id is null
+      or exists (
+        select 1 from public.exercises e
+        where e.id = goals.exercise_id and (e.user_id is null or e.user_id = (select auth.uid()))
+      )
+    )
+  );
+
+create policy "body_weights_all_own" on public.body_weights
+  for all to authenticated
+  using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
-grant select, insert, update, delete on public.exercises, public.plans, public.plan_items, public.workouts, public.workout_items, public.goals to authenticated;
+grant select, insert, update, delete on public.exercises, public.plans, public.plan_items, public.workouts, public.workout_items, public.goals, public.body_weights to authenticated;
 grant select on public.profiles to authenticated;

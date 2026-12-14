@@ -1,4 +1,4 @@
-import { workoutMinutes, workoutVolume } from './algorithm.js';
+import { exerciseSessions, personalRecords, workoutMinutes, workoutVolume } from './algorithm.js';
 import { addDays, formatNumber, parseIsoDate, startOfWeek, toIsoDate } from './format.js';
 import { t, tn } from './i18n.js';
 
@@ -37,21 +37,35 @@ export function groupByWeek(workouts) {
   return [...weeks.entries()].map(([weekStart, items]) => ({ weekStart, workouts: items }));
 }
 
-export function goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek = 0) {
+export function goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek = 0, bestWeight = 0) {
   if (goal.goal_type === 'workouts_per_week') {
     return workoutsThisWeek;
   }
   if (goal.goal_type === 'weekly_volume') {
     return volumeThisWeek;
   }
+  if (goal.goal_type === 'exercise_weight') {
+    return bestWeight;
+  }
   return null;
 }
 
-export function goalProgress(goal, workoutsThisWeek, volumeThisWeek = 0) {
+export function bestWeightFor(goal, workouts) {
+  if (goal.goal_type !== 'exercise_weight' || !goal.exercise_id) {
+    return 0;
+  }
+  return personalRecords(exerciseSessions(workouts, goal.exercise_id)).maxWeight?.value ?? 0;
+}
+
+export function reachedExerciseGoals(goals, workouts) {
+  return goals.filter((goal) => !goal.completed && goal.goal_type === 'exercise_weight' && bestWeightFor(goal, workouts) >= Number(goal.target_value));
+}
+
+export function goalProgress(goal, workoutsThisWeek, volumeThisWeek = 0, bestWeight = 0) {
   if (goal.completed) {
     return 100;
   }
-  const current = goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek);
+  const current = goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek, bestWeight);
   const target = Number(goal.target_value);
   if (current === null || !(target > 0)) {
     return null;

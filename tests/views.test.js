@@ -18,6 +18,8 @@ vi.mock('../src/js/api.js', () => ({
   fetchPlan: vi.fn(async (id) => (id === 'p1' ? plan : null)),
   fetchWorkout: vi.fn(async () => null),
   fetchWorkouts: vi.fn(async () => []),
+  fetchGoals: vi.fn(async () => []),
+  setGoalCompleted: vi.fn(async () => ({})),
   createWorkout: vi.fn(async () => ({ id: 'w1' })),
   updateWorkout: vi.fn(),
   deleteWorkout: vi.fn(),
@@ -121,6 +123,47 @@ describe('последния път и рекорди', () => {
     expect(document.querySelector('a[href="#/plans/p1"]')).not.toBeNull();
     const { drawChart } = await import('../src/js/charts.js');
     await vi.waitFor(() => expect(drawChart).toHaveBeenCalledWith(expect.any(HTMLCanvasElement), expect.objectContaining({ values: [50.7] })));
+  });
+});
+
+describe('повторение, трудност и цели', () => {
+  const done = {
+    id: 'w9', plan_id: 'p1', title: 'Сила', workout_date: '2026-12-01', notes: 'стара бележка', rpe: 7, plan: { name: 'Цяло тяло А' },
+    workout_items: [{ id: 'x1', set_number: 1, repetitions: 5, weight_kg: 60, duration_minutes: null, exercise: { id: 'squat', name: 'Клек с щанга' } }]
+  };
+
+  it('„Повтори“ попълва серии и план от старата тренировка с днешна дата и без бележки', async () => {
+    api.fetchWorkout.mockResolvedValueOnce(done);
+    window.location.hash = '#/workouts/repeat/w9';
+    await renderWorkouts({ params: ['repeat', 'w9'], isCurrent });
+    const form = document.querySelector('#workout-form');
+    expect(form.elements.title.value).toBe('Сила');
+    expect(form.elements.planId.value).toBe('p1');
+    expect(form.elements.notes.value).toBe('');
+    expect(form.elements.workoutDate.value).not.toBe('2026-12-01');
+    expect(document.querySelector('[data-field="weightKg"]').value).toBe('60');
+  });
+
+  it('записва трудността и отбелязва изпълнена цел по упражнение', async () => {
+    api.fetchGoals.mockResolvedValueOnce([{ id: 'g1', title: 'Клек 45 kg', goal_type: 'exercise_weight', exercise_id: 'squat', target_value: 45, completed: false }]);
+    window.location.hash = '#/workouts/new/p1';
+    await renderWorkouts({ params: ['new', 'p1'], isCurrent });
+    const form = document.querySelector('#workout-form');
+    form.elements.rpe.value = '8';
+    document.querySelectorAll('[data-field="weightKg"]').forEach((input) => { input.value = '45'; });
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(api.createWorkout).toHaveBeenCalledWith(expect.objectContaining({ rpe: '8' })));
+    await vi.waitFor(() => expect(api.setGoalCompleted).toHaveBeenCalledWith('g1', true));
+    expect(document.querySelector('#toast-region').textContent).toContain('Целта е изпълнена: Клек 45 kg');
+  });
+
+  it('таймерът за почивка започва и спира', async () => {
+    window.location.hash = '#/workouts/new/p1';
+    await renderWorkouts({ params: ['new', 'p1'], isCurrent });
+    document.querySelector('[data-rest="90"]').click();
+    expect(document.querySelector('[data-rest-time]').textContent).toMatch(/^1:(30|29)$/);
+    document.querySelector('[data-rest-stop]').click();
+    expect(document.querySelector('[data-rest-time]').textContent).toBe('');
   });
 });
 

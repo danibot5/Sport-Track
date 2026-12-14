@@ -1,4 +1,4 @@
-import { createWorkout, deleteWorkout, fetchExercises, fetchPlan, fetchPlans, fetchWorkout, fetchWorkouts, updateWorkout } from '../api.js';
+import { createWorkout, deleteWorkout, fetchExercises, fetchGoals, fetchPlan, fetchPlans, fetchWorkout, fetchWorkouts, setGoalCompleted, updateWorkout } from '../api.js';
 import { exerciseSessions, findNewRecords, nextStep, workoutVolume } from '../algorithm.js';
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
@@ -6,7 +6,8 @@ import { addDays, formatDate, formatNumber, formatWeekRange, formatWeekday, pars
 import { t, tn } from '../i18n.js';
 import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
-import { groupByWeek, nextStepText, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
+import { groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
+import { restTimer } from '../timer.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
@@ -133,9 +134,11 @@ async function renderWorkoutDetail(id, isCurrent) {
             <span>${formatDate(workout.workout_date)}</span>
             ${planLink}
             <span>${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</span>
+            ${workout.rpe ? `<span>${t('wo.rpeValue', { n: workout.rpe })}</span>` : ''}
           </p>
         </div>
         <div class="item-actions">
+          <a class="btn" href="#/workouts/repeat/${workout.id}">${t('wo.repeat')}</a>
           <a class="btn btn-ghost" href="#/workouts/${workout.id}/edit">${t('common.edit')}</a>
           <button class="btn btn-danger" type="button" data-delete-workout>${t('common.delete')}</button>
         </div>
@@ -229,6 +232,7 @@ function readWorkoutForm(form, rows) {
     workoutDate: form.elements.workoutDate.value,
     planId: form.elements.planId.value,
     notes: form.elements.notes.value,
+    rpe: form.elements.rpe.value,
     sets: readRows(rows)
   };
 }
@@ -256,14 +260,16 @@ function renderLastTime(ids, exercises, history, date) {
     </ul>`;
 }
 
-async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
+async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
   const key = window.location.hash;
-  const [exercises, plans, workout, plan, allWorkouts] = await Promise.all([
+  const [exercises, plans, workout, plan, allWorkouts, goals, source] = await Promise.all([
     fetchExercises(),
     fetchPlans(),
     workoutId ? fetchWorkout(workoutId) : null,
     planId ? fetchPlan(planId) : null,
-    fetchWorkouts()
+    fetchWorkouts(),
+    fetchGoals(),
+    repeatId ? fetchWorkout(repeatId) : null
   ]);
   const history = allWorkouts.filter((item) => item.id !== workoutId);
   if (!isCurrent()) {
@@ -277,20 +283,26 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
     notFound(t('plans.notFound'));
     return;
   }
+  if (repeatId && !source) {
+    notFound(t('wo.notFound'));
+    return;
+  }
 
   let values;
   if (draft?.key === key) {
     values = draft.values;
   } else if (workout) {
-    values = { title: workout.title, workoutDate: workout.workout_date, planId: workout.plan_id ?? '', notes: workout.notes ?? '', sets: setsFromWorkout(workout) };
+    values = { title: workout.title, workoutDate: workout.workout_date, planId: workout.plan_id ?? '', notes: workout.notes ?? '', rpe: workout.rpe ?? '', sets: setsFromWorkout(workout) };
+  } else if (source) {
+    values = { title: source.title, workoutDate: toIsoDate(new Date()), planId: source.plan_id ?? '', notes: '', rpe: '', sets: setsFromWorkout(source) };
   } else if (plan) {
-    values = { title: plan.name, workoutDate: toIsoDate(new Date()), planId: plan.id, notes: '', sets: setsFromPlan(plan) };
+    values = { title: plan.name, workoutDate: toIsoDate(new Date()), planId: plan.id, notes: '', rpe: '', sets: setsFromPlan(plan) };
   } else {
-    values = { title: '', workoutDate: toIsoDate(new Date()), planId: '', notes: '', sets: [{}] };
+    values = { title: '', workoutDate: toIsoDate(new Date()), planId: '', notes: '', rpe: '', sets: [{}] };
   }
   draft = { key, values };
 
-  const backHref = workout ? `#/workouts/${workout.id}` : plan ? '#/plans' : '#/workouts';
+  const backHref = workout ? `#/workouts/${workout.id}` : source ? `#/workouts/${source.id}` : plan ? '#/plans' : '#/workouts';
   const heading = workout ? t('wo.edit') : t('wo.new');
 
   const main = setView(`
@@ -299,7 +311,7 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
       <div class="page-head">
         <div>
           <h1>${heading}</h1>
-          <p>${plan ? t('wo.fromPlan', { name: escapeHtml(plan.name) }) : t('wo.formHint')}</p>
+          <p>${plan ? t('wo.fromPlan', { name: escapeHtml(plan.name) }) : source ? t('wo.fromRepeat', { date: formatDate(source.workout_date) }) : t('wo.formHint')}</p>
         </div>
       </div>
       ${exercises.length === 0 ? renderEmpty(t('wo.noExercises'), `<a class="btn" href="#/exercises">${t('nav.exercises')}</a>`) : ''}
@@ -329,6 +341,14 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
           <textarea id="workout-notes" name="notes" rows="2" maxlength="1000">${escapeHtml(values.notes)}</textarea>
           <p class="field-error" data-error-for="notes"></p>
         </div>
+        <div class="field field-narrow">
+          <label for="workout-rpe">${t('wo.rpe')}</label>
+          <select id="workout-rpe" name="rpe" aria-describedby="workout-rpe-hint">
+            <option value="">—</option>
+            ${Array.from({ length: 10 }, (_, index) => index + 1).map((n) => `<option value="${n}"${String(values.rpe ?? '') === String(n) ? ' selected' : ''}>${n}</option>`).join('')}
+          </select>
+          <p class="field-hint" id="workout-rpe-hint">${t('wo.rpeHint')}</p>
+        </div>
 
         <div class="last-time" id="last-time"></div>
 
@@ -341,6 +361,8 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
         </fieldset>
 
         <p class="stat-note" id="workout-volume" aria-live="polite"></p>
+
+        ${restTimer()}
 
         <div class="form-actions">
           <button class="btn" type="submit">${workout ? t('common.saveChanges') : t('wo.save')}</button>
@@ -422,6 +444,19 @@ async function renderWorkoutForm({ workoutId, planId }, isCurrent) {
         const list = records.slice(0, 3).map((record) => `${exercises.find((item) => item.id === record.exerciseId)?.name ?? ''} – ${recordValue(record.key, record.value)}`).join(', ');
         showToast(t('records.new', { list }), 'success');
       }
+      const savedWorkout = {
+        id: saved.id,
+        workout_date: current.workoutDate,
+        workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
+      };
+      for (const goal of reachedExerciseGoals(goals, [...history, savedWorkout])) {
+        try {
+          await setGoalCompleted(goal.id, true);
+          showToast(t('goals.reached', { title: goal.title }), 'success');
+        } catch (error) {
+          showToast(translateError(error), 'error');
+        }
+      }
       navigate('workouts', saved.id);
     } catch (error) {
       setBusy(button, false);
@@ -436,6 +471,10 @@ export async function renderWorkouts({ params, isCurrent }) {
   const [first, second] = params;
   if (first === 'new') {
     await renderWorkoutForm({ planId: second }, isCurrent);
+    return;
+  }
+  if (first === 'repeat' && second) {
+    await renderWorkoutForm({ repeatId: second }, isCurrent);
     return;
   }
   if (first && second === 'edit') {
