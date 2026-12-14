@@ -1,8 +1,10 @@
-import { createPlan, deletePlan, fetchExercises, fetchPlan, fetchPlans, updatePlan } from '../api.js';
+import { createPlan, deletePlan, fetchExercises, fetchPlan, fetchPlans, fetchWorkouts, updatePlan } from '../api.js';
+import { workoutLoad } from '../stats.js';
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
-import { formatNumber } from '../format.js';
+import { formatDate, formatNumber } from '../format.js';
 import { t, tn } from '../i18n.js';
+import { muscleCard, muscleFigure, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_PLAN_ITEMS, validatePlan } from '../validation.js';
@@ -35,18 +37,21 @@ async function renderPlanList(isCurrent) {
     : `
       <div class="grid grid-two">
         ${plans.map((plan) => `
-          <article class="card">
+          <article class="card plan-card">
             <div class="card-head">
-              <h2>${escapeHtml(plan.name)}</h2>
+              <h2><a href="#/plans/${plan.id}">${escapeHtml(plan.name)}</a></h2>
               <span class="badge badge-primary">${tn('plural.exercises', plan.plan_items.length)}</span>
             </div>
             ${plan.description ? `<p>${escapeHtml(plan.description)}</p>` : ''}
             ${plan.plan_items.length === 0
               ? `<p class="empty">${t('plans.noItems')}</p>`
-              : `<ol class="plan-items">
-                  ${plan.plan_items.map((item) => `
-                    <li><strong>${escapeHtml(item.exercise?.name ?? '—')}</strong> — ${describeTarget(item)}</li>`).join('')}
-                </ol>`}
+              : `<div class="plan-body">
+                  <ol class="plan-items">
+                    ${plan.plan_items.map((item) => `
+                      <li><strong>${escapeHtml(item.exercise?.name ?? '—')}</strong> <span class="list-item-meta">${describeTarget(item)}</span></li>`).join('')}
+                  </ol>
+                  ${muscleFigure(musclesUsed(plan.plan_items))}
+                </div>`}
             <div class="item-actions card-actions">
               ${plan.plan_items.length > 0 ? `<a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
               <a class="btn btn-ghost btn-small" href="#/plans/${plan.id}/edit">${t('common.edit')}</a>
@@ -87,6 +92,82 @@ async function renderPlanList(isCurrent) {
       showToast(translateError(error), 'error');
     }
   });
+}
+
+async function renderPlanDetail(id, isCurrent) {
+  const [plan, workouts] = await Promise.all([fetchPlan(id), fetchWorkouts()]);
+  if (!isCurrent()) {
+    return;
+  }
+  if (!plan) {
+    setView(`
+      <section>
+        <a class="back-link" href="#/plans">${t('common.back')}</a>
+        ${renderEmpty(t('plans.notFound'))}
+      </section>`);
+    return;
+  }
+  const done = workouts.filter((workout) => workout.plan_id === plan.id);
+  const muscles = musclesUsed(plan.plan_items);
+
+  setView(`
+    <section>
+      <a class="back-link" href="#/plans">${t('plans.back')}</a>
+      <div class="page-head">
+        <div>
+          <h1>${escapeHtml(plan.name)}</h1>
+          ${plan.description ? `<p>${escapeHtml(plan.description)}</p>` : ''}
+        </div>
+        <div class="item-actions">
+          ${plan.plan_items.length > 0 ? `<a class="btn" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
+          <a class="btn btn-ghost" href="#/plans/${plan.id}/edit">${t('common.edit')}</a>
+        </div>
+      </div>
+      <div class="detail-layout">
+        <div class="detail-main">
+          <div class="card">
+            <div class="card-head">
+              <h2>${t('nav.exercises')}</h2>
+              <span class="badge badge-primary">${tn('plural.exercises', plan.plan_items.length)}</span>
+            </div>
+            ${plan.plan_items.length === 0
+              ? `<p class="empty">${t('plans.noItems')}</p>`
+              : `<div class="table-wrap">
+                  <table>
+                    <thead><tr><th scope="col">#</th><th scope="col">${t('wo.exercise')}</th><th scope="col">${t('plans.target')}</th></tr></thead>
+                    <tbody>
+                      ${plan.plan_items.map((item, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(item.exercise?.name ?? '—')}</td><td>${describeTarget(item)}</td></tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>`}
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>${t('plans.workouts')}</h2>
+              <span class="badge">${tn('plural.workouts', done.length)}</span>
+            </div>
+            ${done.length === 0
+              ? `<p class="empty">${t('plans.noWorkouts')}</p>`
+              : `<ul class="list">
+                  ${done.map((workout) => `
+                    <li>
+                      <a class="list-item list-link" href="#/workouts/${workout.id}">
+                        <div class="list-item-main">
+                          <p class="list-item-title">${escapeHtml(workout.title)}</p>
+                          <p class="list-item-meta">${formatDate(workout.workout_date)}</p>
+                        </div>
+                        <span class="log-volume">${workoutLoad(workout)}</span>
+                      </a>
+                    </li>`).join('')}
+                </ul>`}
+          </div>
+        </div>
+        <aside class="detail-aside">
+          ${muscleCard(muscles)}
+        </aside>
+      </div>
+    </section>
+  `);
 }
 
 function itemRow(item, exercises) {
@@ -262,5 +343,9 @@ export async function renderPlans({ params, isCurrent }) {
     return;
   }
   draft = null;
+  if (first) {
+    await renderPlanDetail(first, isCurrent);
+    return;
+  }
   await renderPlanList(isCurrent);
 }

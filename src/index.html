@@ -31,17 +31,20 @@
         <span class="menu-toggle-bar"></span>
       </button>
       <nav class="main-nav" id="main-nav" aria-label="Основна навигация" data-i18n-label="nav.main">
-        <a href="#/dashboard" data-route="dashboard" data-i18n="nav.dashboard">Табло</a>
-        <a href="#/workouts" data-route="workouts" data-i18n="nav.workouts">Тренировки</a>
-        <a href="#/plans" data-route="plans" data-i18n="nav.plans">Планове</a>
-        <a href="#/exercises" data-route="exercises" data-i18n="nav.exercises">Упражнения</a>
-        <a href="#/goals" data-route="goals" data-i18n="nav.goals">Цели</a>
-        <a href="#/progress" data-route="progress" data-i18n="nav.progress">Прогрес</a>
+        <a class="btn nav-cta" href="#/workouts/new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="wo.new">Нова тренировка</span></a>
+        <a href="#/dashboard" data-route="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/></svg><span data-i18n="nav.dashboard">Табло</span></a>
+        <a href="#/workouts" data-route="workouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span data-i18n="nav.workouts">Тренировки</span></a>
+        <a href="#/plans" data-route="plans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4v2.5h5V4M9 11h6M9 15h4"/></svg><span data-i18n="nav.plans">Планове</span></a>
+        <a href="#/exercises" data-route="exercises"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.75" r="1.75"/><path d="M12 7.5v7M7.5 10.5l4.5-2 4.5 2M9.5 20.5l2.5-6 2.5 6"/></svg><span data-i18n="nav.exercises">Упражнения</span></a>
+        <a href="#/goals" data-route="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg><span data-i18n="nav.goals">Цели</span></a>
+        <a href="#/progress" data-route="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 15l3.5-4 3 2.5L20 7"/></svg><span data-i18n="nav.progress">Прогрес</span></a>
         <div class="nav-user">
           <span class="nav-user-name" id="nav-user-name"></span>
-          <button class="btn btn-ghost btn-small theme-toggle" type="button" data-theme-toggle>☾</button>
-          <button class="btn btn-ghost btn-small" type="button" aria-label="Switch to English" data-lang-toggle data-i18n="lang.switch" data-i18n-label="lang.switchLabel">EN</button>
-          <button class="btn btn-ghost btn-small" id="logout-btn" type="button" data-i18n="nav.logout">Изход</button>
+          <div class="nav-user-actions">
+            <button class="btn btn-ghost btn-small theme-toggle" type="button" data-theme-toggle>☾</button>
+            <button class="btn btn-ghost btn-small" type="button" aria-label="Switch to English" data-lang-toggle data-i18n="lang.switch" data-i18n-label="lang.switchLabel">EN</button>
+            <button class="btn btn-ghost btn-small" id="logout-btn" type="button" data-i18n="nav.logout">Изход</button>
+          </div>
         </div>
       </nav>
     </div>

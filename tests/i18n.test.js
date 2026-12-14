@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CATEGORIES } from '../src/js/format.js';
 import { fetchExercises, fetchPlans } from '../src/js/api.js';
 import { getLang, localize, setLang, t, tn, TRANSLATIONS, tx } from '../src/js/i18n.js';
-import { muscleFigure, MUSCLES } from '../src/js/muscles.js';
+import { muscleFigure, MUSCLES, musclesUsed } from '../src/js/muscles.js';
 
 const rows = vi.hoisted(() => ({ current: [] }));
 
@@ -71,6 +71,16 @@ describe('i18n', () => {
     expect(t('missing.key')).toBe('missing.key');
     setLang('xx');
     expect(getLang()).toBe('bg');
+  });
+
+  it('collects the muscles of all exercises once, in body order', () => {
+    const items = [
+      { exercise: { muscles: ['quads', 'glutes'] } },
+      { exercise: { muscles: ['chest', 'quads'] } },
+      { exercise: null }
+    ];
+    expect(musclesUsed(items)).toEqual(['chest', 'glutes', 'quads']);
+    expect(musclesUsed([])).toEqual([]);
   });
 
   it('draws every muscle and uses only known muscles in seed.sql and schema.sql', () => {
