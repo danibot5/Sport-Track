@@ -3,18 +3,20 @@ import { activityCalendar, exerciseSessions, personalRecords, weekStreak, weekly
 import { formatDate, formatNumber, formatShortDate, formatWeekday, parseIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
 import { recordValue } from '../stats.js';
+import { sparkline, trendValues } from '../graphics.js';
 import { escapeHtml, setView } from '../ui.js';
 
 export function recordRows(exercises, workouts) {
   return exercises
     .map((exercise) => {
-      const records = personalRecords(exerciseSessions(workouts, exercise.id));
+      const sessions = exerciseSessions(workouts, exercise.id);
+      const records = personalRecords(sessions);
       const main = ['maxWeight', 'maxReps', 'minutes'].find((key) => records[key]);
       if (!main) {
         return null;
       }
       const latest = Object.values(records).filter(Boolean).map((record) => record.date).sort().at(-1);
-      return { exercise, key: main, record: records[main], oneRepMax: records.bestOneRepMax, latest };
+      return { exercise, key: main, record: records[main], oneRepMax: records.bestOneRepMax, latest, trend: trendValues(sessions) };
     })
     .filter(Boolean)
     .sort((a, b) => b.latest.localeCompare(a.latest));
@@ -32,6 +34,7 @@ function renderRecords(rows) {
             <th scope="col">${t('wo.exercise')}</th>
             <th scope="col" class="numeric">${t('records.best')}</th>
             <th scope="col" class="numeric">1RM</th>
+            <th scope="col">${t('records.trend')}</th>
             <th scope="col" class="numeric">${t('records.latest')}</th>
           </tr>
         </thead>
@@ -41,6 +44,7 @@ function renderRecords(rows) {
               <td><a href="#/exercises/${row.exercise.id}">${escapeHtml(row.exercise.name)}</a></td>
               <td class="numeric">${recordValue(row.key, row.record.value)}</td>
               <td class="numeric">${row.oneRepMax ? `${formatNumber(row.oneRepMax.value)} kg` : '—'}</td>
+              <td>${sparkline(row.trend, 64, 22) || '—'}</td>
               <td class="numeric nowrap">${formatDate(row.latest)}</td>
             </tr>`).join('')}
         </tbody>

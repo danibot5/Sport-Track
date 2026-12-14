@@ -1,4 +1,6 @@
-import { createExercise, deleteExercise, fetchExercises, updateExercise } from '../api.js';
+import { createExercise, deleteExercise, fetchExercises, fetchWorkouts, updateExercise } from '../api.js';
+import { exerciseSessions } from '../algorithm.js';
+import { sparkline, trendValues } from '../graphics.js';
 import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
 import { CATEGORIES } from '../format.js';
@@ -11,6 +13,7 @@ import { renderExerciseDetail } from './exercise.js';
 const FILTERS = ['all', 'mine', ...CATEGORIES];
 
 let filter = 'all';
+let muscleFilter = null;
 let editingId = null;
 let formOpen = false;
 
@@ -34,16 +37,27 @@ function filterLabel(id) {
 }
 
 function applyFilter(exercises) {
+  const byMuscle = muscleFilter ? exercises.filter((exercise) => (exercise.muscles ?? []).includes(muscleFilter)) : exercises;
   if (filter === 'all') {
-    return exercises;
+    return byMuscle;
   }
   if (filter === 'mine') {
-    return exercises.filter((exercise) => exercise.user_id);
+    return byMuscle.filter((exercise) => exercise.user_id);
   }
-  return exercises.filter((exercise) => exercise.category === filter);
+  return byMuscle.filter((exercise) => exercise.category === filter);
 }
 
-function renderList(exercises) {
+function renderMuscleFilter() {
+  return `
+    ${muscleFigure(muscleFilter ? [muscleFilter] : [], {}, true)}
+    <p class="muscle-filter-state">
+      ${muscleFilter
+        ? `<strong>${t(`muscle.${muscleFilter}`)}</strong> <button class="btn btn-ghost btn-small" type="button" data-clear-muscle>${t('ex.clearMuscle')}</button>`
+        : t('ex.pickMuscle')}
+    </p>`;
+}
+
+function renderList(exercises, workouts) {
   if (exercises.length === 0) {
     return `<p class="empty">${t('ex.empty')}</p>`;
   }
@@ -62,6 +76,7 @@ function renderList(exercises) {
             </p>
             ${muscles.length ? `<p class="list-item-meta">${t('ex.muscles', { list: muscles.map((muscle) => t(`muscle.${muscle}`)).join(', ') })}</p>` : ''}
           </div>
+          ${sparkline(trendValues(exerciseSessions(workouts, exercise.id)))}
           ${exercise.user_id === userId
             ? `<div class="item-actions">
                 <button class="btn btn-ghost btn-small" type="button" data-edit="${exercise.id}">${t('common.edit')}</button>
@@ -78,7 +93,7 @@ export async function renderExercises({ params = [], isCurrent }) {
     await renderExerciseDetail(params[0], isCurrent);
     return;
   }
-  let exercises = await fetchExercises();
+  let [exercises, workouts] = await Promise.all([fetchExercises(), fetchWorkouts()]);
   if (!isCurrent()) {
     return;
   }
@@ -137,7 +152,10 @@ export async function renderExercises({ params = [], isCurrent }) {
           <div class="filters" role="group" aria-label="${t('ex.filterLabel')}">
             ${FILTERS.map((id) => `<button class="chip" type="button" data-filter="${id}" aria-pressed="${id === filter}">${filterLabel(id)}</button>`).join('')}
           </div>
-          <div id="exercise-list"></div>
+          <div class="library-layout">
+            <div class="muscle-filter" id="muscle-filter" role="group" aria-label="${t('ex.muscleFilter')}">${renderMuscleFilter()}</div>
+            <div id="exercise-list"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -193,9 +211,34 @@ export async function renderExercises({ params = [], isCurrent }) {
 
   function refreshList() {
     const visible = applyFilter(exercises);
-    listContainer.innerHTML = renderList(visible);
+    listContainer.innerHTML = renderList(visible, workouts);
     countBadge.textContent = t('ex.count', { n: visible.length });
   }
+
+  const muscleBox = main.querySelector('#muscle-filter');
+  function pickMuscle(name) {
+    muscleFilter = name === muscleFilter ? null : name;
+    muscleBox.innerHTML = renderMuscleFilter();
+    refreshList();
+    muscleBox.querySelector(name && muscleFilter ? `[data-muscle="${muscleFilter}"]` : '[data-muscle]')?.focus();
+  }
+  muscleBox.addEventListener('click', (event) => {
+    if (event.target.closest('[data-clear-muscle]')) {
+      pickMuscle(null);
+      return;
+    }
+    const muscle = event.target.closest('[data-muscle]');
+    if (muscle) {
+      pickMuscle(muscle.dataset.muscle);
+    }
+  });
+  muscleBox.addEventListener('keydown', (event) => {
+    const muscle = event.target.closest('[data-muscle]');
+    if (muscle && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      pickMuscle(muscle.dataset.muscle);
+    }
+  });
 
   main.querySelectorAll('[data-filter]').forEach((chip) => {
     chip.addEventListener('click', () => {
