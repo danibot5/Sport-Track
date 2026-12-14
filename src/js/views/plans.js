@@ -136,7 +136,7 @@ async function renderPlanDetail(id, isCurrent) {
                   <table>
                     <thead><tr><th scope="col">#</th><th scope="col">${t('wo.exercise')}</th><th scope="col">${t('plans.target')}</th></tr></thead>
                     <tbody>
-                      ${plan.plan_items.map((item, index) => `<tr><td>${index + 1}</td><td>${escapeHtml(item.exercise?.name ?? '—')}</td><td>${describeTarget(item)}</td></tr>`).join('')}
+                      ${plan.plan_items.map((item, index) => `<tr><td>${index + 1}</td><td>${item.exercise ? `<a href="#/exercises/${item.exercise.id}">${escapeHtml(item.exercise.name)}</a>` : '—'}</td><td>${describeTarget(item)}</td></tr>`).join('')}
                     </tbody>
                   </table>
                 </div>`}

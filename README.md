@@ -20,7 +20,7 @@
 
 ## Технологии
 
-HTML5, CSS3, JavaScript (ES6+ модули), [Vite](https://vite.dev), [Supabase](https://supabase.com) (PostgreSQL, Auth, RLS), [Vitest](https://vitest.dev), GitHub Actions, GitHub Pages и Vercel. Chart.js ще бъде добавен в Седмица 4.
+HTML5, CSS3, JavaScript (ES6+ модули), [Vite](https://vite.dev), [Supabase](https://supabase.com) (PostgreSQL, Auth, RLS), [Vitest](https://vitest.dev), GitHub Actions, GitHub Pages и Vercel, [Chart.js](https://www.chartjs.org) за графиките.
 
 ## Бързо стартиране
 

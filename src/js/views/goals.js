@@ -11,9 +11,11 @@ const FILTERS = ['all', 'active', 'completed'];
 
 let filter = 'all';
 let editingId = null;
+let formOpen = false;
 
 window.addEventListener('hashchange', () => {
   editingId = null;
+  formOpen = false;
 });
 
 export function goalUnit(goal) {
@@ -86,10 +88,11 @@ export async function renderGoals({ isCurrent }) {
           <h1>${t('nav.goals')}</h1>
           <p>${t('goals.subtitle')}</p>
         </div>
+        <button class="btn" type="button" data-open-form>${t('goals.new')}</button>
       </div>
 
       <div class="grid grid-two">
-        <div class="card">
+        <div class="card" id="goal-form-card">
           <div class="card-head"><h2 id="goal-form-title">${t('goals.new')}</h2></div>
           <form class="form" id="goal-form" novalidate>
             <div class="alert" role="alert"></div>
@@ -123,7 +126,7 @@ export async function renderGoals({ isCurrent }) {
             </div>
             <div class="form-actions">
               <button class="btn" type="submit">${t('goals.add')}</button>
-              <button class="btn btn-ghost" type="button" data-cancel-edit hidden>${t('common.cancel')}</button>
+              <button class="btn btn-ghost" type="button" data-cancel-edit>${t('common.cancel')}</button>
             </div>
           </form>
         </div>
@@ -148,6 +151,14 @@ export async function renderGoals({ isCurrent }) {
   const formTitle = main.querySelector('#goal-form-title');
   const submitButton = form.querySelector('button[type="submit"]');
   const cancelButton = form.querySelector('[data-cancel-edit]');
+  const formCard = main.querySelector('#goal-form-card');
+  const openButton = main.querySelector('[data-open-form]');
+
+  function showForm(open) {
+    formOpen = open;
+    formCard.hidden = !open;
+    openButton.hidden = open;
+  }
 
   function refreshList() {
     const visible = applyFilter(goals);
@@ -161,7 +172,9 @@ export async function renderGoals({ isCurrent }) {
     editingId = goal?.id ?? null;
     formTitle.textContent = editingId ? t('goals.edit') : t('goals.new');
     submitButton.textContent = editingId ? t('common.saveChanges') : t('goals.add');
-    cancelButton.hidden = !editingId;
+    if (editingId) {
+      showForm(true);
+    }
     showFieldErrors(form, {});
     setFormAlert(form, '');
     form.reset();
@@ -179,7 +192,16 @@ export async function renderGoals({ isCurrent }) {
     refreshList();
   }
 
-  cancelButton.addEventListener('click', () => setEditing(null));
+  cancelButton.addEventListener('click', () => {
+    setEditing(null);
+    showForm(false);
+  });
+
+  openButton.addEventListener('click', () => {
+    setEditing(null);
+    showForm(true);
+    form.elements.title.focus();
+  });
 
   main.querySelectorAll('[data-filter]').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -253,6 +275,7 @@ export async function renderGoals({ isCurrent }) {
       }
       setBusy(submitButton, false);
       setEditing(null);
+      showForm(false);
       showToast(wasEditing ? t('goals.updated') : t('goals.added'), 'success');
       await reload();
     } catch (error) {
@@ -261,7 +284,9 @@ export async function renderGoals({ isCurrent }) {
     }
   });
 
+  const keepOpen = formOpen;
   const editing = goals.find((goal) => goal.id === editingId);
   setEditing(editing ?? null);
+  showForm(keepOpen || Boolean(editing) || goals.length === 0);
   refreshList();
 }

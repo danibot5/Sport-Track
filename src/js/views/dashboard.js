@@ -85,6 +85,35 @@ function renderPlansCard(plans) {
     </div>`;
 }
 
+function renderStart(workouts, plans, goals) {
+  const steps = [
+    { done: workouts.length > 0, href: '#/workouts/new', title: t('start.workout'), text: t('start.workoutText') },
+    { done: plans.some((plan) => plan.plan_items.length > 0), href: '#/plans/new', title: t('start.plan'), text: t('start.planText') },
+    { done: goals.length > 0, href: '#/goals', title: t('start.goal'), text: t('start.goalText') }
+  ];
+  const done = steps.filter((step) => step.done).length;
+  if (done === steps.length) {
+    return '';
+  }
+  return `
+    <div class="card start-card">
+      <div class="card-head">
+        <h2>${t('start.title')}</h2>
+        <span class="badge badge-primary">${t('start.count', { done, total: steps.length })}</span>
+      </div>
+      <p class="stat-note">${t('start.intro')}</p>
+      <ol class="start-steps">
+        ${steps.map((step) => `
+          <li class="${step.done ? 'is-done' : ''}">
+            <a href="${step.href}">
+              <span class="start-title">${step.title}</span>
+              <span class="start-text">${step.text}</span>
+            </a>
+          </li>`).join('')}
+      </ol>
+    </div>`;
+}
+
 function renderRecentWorkouts(workouts) {
   if (workouts.length === 0) {
     return `
@@ -127,6 +156,8 @@ export async function renderDashboard({ isCurrent }) {
         <a class="btn" href="#/workouts/new">${t('wo.new')}</a>
       </div>
 
+      ${renderStart(workouts, plans, goals)}
+
       <div class="card week-card">
         <div class="card-head">
           <h2>${t('dash.week')}</h2>
@@ -155,6 +186,10 @@ export async function renderDashboard({ isCurrent }) {
             <span class="score-note">${t('dash.doneNote', { n: goals.length - activeGoals.length })}</span>
           </a>
         </div>
+        <details class="explain">
+          <summary>${t('explain.numbers')}</summary>
+          <p>${t('dash.explain')}</p>
+        </details>
       </div>
 
       <div class="dash-grid">
