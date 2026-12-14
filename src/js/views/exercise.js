@@ -5,6 +5,7 @@ import { t, tn } from '../i18n.js';
 import { muscleCard } from '../muscles.js';
 import { nextStepText, recordValue, setsSummary } from '../stats.js';
 import { escapeHtml, renderEmpty, setView } from '../ui.js';
+import { algo } from '../algoInspector.js';
 
 function chartMetric(records) {
   if (records.bestOneRepMax) {
@@ -93,7 +94,7 @@ export async function renderExerciseDetail(id, isCurrent) {
           ${sessions.length === 0
             ? renderEmpty(t('ex.noHistory'), `<a class="btn" href="#/workouts/new">${t('wo.new')}</a>`)
             : `
-              <div class="card">
+              <div class="card"${algo('records')}>
                 <div class="card-head"><h2>${t('records.title')}</h2></div>
                 <div class="scoreboard scoreboard-flush">${shownRecords.map((key) => renderRecord(key, records[key])).join('')}</div>
                 <details class="explain">
@@ -102,12 +103,12 @@ export async function renderExerciseDetail(id, isCurrent) {
                 </details>
               </div>
               ${step ? `
-                <div class="card next-step">
+                <div class="card next-step"${algo('nextStep')}>
                   <div class="card-head"><h2>${t('next.title')}</h2></div>
                   <p class="next-step-value">${step.text}</p>
                   <p class="stat-note">${step.why}</p>
                 </div>` : ''}
-              <div class="card">
+              <div class="card"${algo('records')}>
                 <div class="card-head"><h2>${metric.title}</h2></div>
                 <div class="chart-box"><canvas id="exercise-chart" role="img" aria-label="${metric.title}"></canvas></div>
               </div>

@@ -6,7 +6,8 @@ import { t, tn } from '../i18n.js';
 import { bestWeightFor, goalCurrentValue, goalProgress, setCount, weekDays, workoutLoad } from '../stats.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
-import { progressRing } from '../graphics.js';
+import { countUp, progressRing } from '../graphics.js';
+import { algo } from '../algoInspector.js';
 import { goalTarget } from './goals.js';
 
 function loadNote({ change, trend, previous }) {
@@ -31,7 +32,8 @@ function renderDay(day) {
     return `<div class="${classes}"${current}>${body}</div>`;
   }
   const href = count === 1 ? `#/workouts/${day.workouts[0].id}` : '#/workouts';
-  return `<a class="${classes}" href="${href}"${current}>${body}</a>`;
+  const titles = day.workouts.map((workout) => `${workout.title} – ${workoutLoad(workout)}`).join('\n');
+  return `<a class="${classes}" href="${href}" title="${escapeHtml(titles)}"${current}${algo('volume')}>${body}</a>`;
 }
 
 function renderMuscleCard(counts) {
@@ -39,7 +41,7 @@ function renderMuscleCard(counts) {
   const missed = MUSCLES.filter((muscle) => !counts[muscle]);
   const trained = MUSCLES.length - missed.length;
   return `
-    <div class="card muscle-week">
+    <div class="card muscle-week"${algo('muscleLoad')}>
       <div class="card-head"><h2>${t('dash.muscles')}</h2></div>
       <div class="muscle-week-body">
         ${muscleFigure([], levels)}
@@ -80,7 +82,7 @@ function renderGoalCard(goal, week, workouts) {
         <a href="#/goals">${t('dash.seeGoals')}</a>
       </div>
       <div class="goal-ring-row">
-        ${progressRing(progress, t('dash.goalProgress'), 88)}
+        ${progressRing(progress, t('dash.goalProgress'), 88, algo('goalProgress'))}
         <div>
           <p class="goal-title">${escapeHtml(goal.title)}</p>
           <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
@@ -177,7 +179,7 @@ export async function renderDashboard({ isCurrent }) {
   const streak = weekStreak(workouts, weeklyGoal?.target_value ?? 1);
   const counts = muscleLoad(workouts, Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.muscles ?? []])));
 
-  setView(`
+  const main = setView(`
     <section>
       <div class="page-head">
         <div>
@@ -196,24 +198,24 @@ export async function renderDashboard({ isCurrent }) {
         </div>
         <div class="week-strip">${days.map(renderDay).join('')}</div>
         <div class="scoreboard">
-          <a class="score" href="#/workouts">
+          <a class="score" href="#/workouts"${algo('streak')}>
             <span class="score-label">${t('dash.workoutsWeek')}</span>
-            <span class="score-value">${load.current.workouts}</span>
+            <span class="score-value" data-count="${load.current.workouts}">${load.current.workouts}</span>
             <span class="score-note">${t('dash.streakNote', { n: streak })}</span>
           </a>
-          <a class="score" href="#/progress">
+          <a class="score" href="#/progress"${algo('weeklyLoad')}>
             <span class="score-label">${t('dash.volumeWeek')}</span>
-            <span class="score-value">${formatNumber(load.current.volume)} <small>kg</small></span>
+            <span class="score-value" data-count="${load.current.volume}">${formatNumber(load.current.volume)} <small>kg</small></span>
             <span class="score-note">${loadNote(load)}</span>
           </a>
           <a class="score" href="#/progress">
             <span class="score-label">${t('dash.setsWeek')}</span>
-            <span class="score-value">${load.current.sets}</span>
+            <span class="score-value" data-count="${load.current.sets}">${load.current.sets}</span>
             <span class="score-note">${t('dash.minutesNote', { n: formatNumber(load.current.minutes) })}</span>
           </a>
           <a class="score" href="#/goals">
             <span class="score-label">${t('dash.activeGoals')}</span>
-            <span class="score-value">${activeGoals.length}</span>
+            <span class="score-value" data-count="${activeGoals.length}">${activeGoals.length}</span>
             <span class="score-note">${t('dash.doneNote', { n: goals.length - activeGoals.length })}</span>
           </a>
         </div>
@@ -241,4 +243,5 @@ export async function renderDashboard({ isCurrent }) {
       </div>
     </section>
   `);
+  countUp(main, formatNumber);
 }

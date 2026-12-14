@@ -46,11 +46,11 @@ export function musclesUsed(items) {
 
 export function muscleCard(muscles) {
   return `
-    <div class="card">
+    <div class="card muscle-card">
       <div class="card-head"><h2>${t('wo.muscles')}</h2></div>
       ${muscleFigure(muscles)}
       ${muscles.length
-        ? `<ul class="muscle-list">${muscles.map((muscle) => `<li>${t(`muscle.${muscle}`)}</li>`).join('')}</ul>`
+        ? `<ul class="muscle-list">${muscles.map((muscle) => `<li data-muscle-chip="${muscle}">${t(`muscle.${muscle}`)}</li>`).join('')}</ul>`
         : `<p class="empty">${t('wo.noMuscles')}</p>`}
     </div>`;
 }
@@ -64,7 +64,17 @@ export function muscleFigure(active = [], levels = {}, interactive = false) {
     return (levels[name] ? ` data-level="${levels[name]}"` : '') + control;
   };
   const view = (muscles, x) => `<g transform="translate(${x} 0)">${BODY}${Object.entries(muscles)
-    .map(([name, shapes]) => `<g data-muscle="${name}"${mark(name)}>${mirrored(shapes)}</g>`)
+    .map(([name, shapes]) => `<g data-muscle="${name}"${mark(name)}><title>${t(`muscle.${name}`)}</title>${mirrored(shapes)}</g>`)
     .join('')}</g>`;
   return `<svg class="muscle-map${interactive ? ' is-interactive' : ''}" viewBox="0 0 160 200"${interactive ? '' : ' aria-hidden="true"'}>${view(FRONT, 40)}${view(BACK, 120)}</svg>`;
 }
+
+globalThis.document?.addEventListener('pointerover', (event) => {
+  const source = event.target.closest?.('.muscle-card [data-muscle-chip], .muscle-card [data-muscle]');
+  document.querySelectorAll('.muscle-card .is-hot').forEach((node) => node.classList.remove('is-hot'));
+  if (!source) {
+    return;
+  }
+  const name = source.dataset.muscleChip ?? source.dataset.muscle;
+  source.closest('.muscle-card').querySelectorAll(`[data-muscle="${name}"], [data-muscle-chip="${name}"]`).forEach((node) => node.classList.add('is-hot'));
+});
