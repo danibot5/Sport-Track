@@ -4,6 +4,7 @@ import { formatDate, formatNumber, formatShortDate, formatWeekday, parseIsoDate 
 import { t, tn } from '../i18n.js';
 import { recordValue } from '../stats.js';
 import { sparkline, trendValues } from '../graphics.js';
+import { algo } from '../algoInspector.js';
 import { escapeHtml, setView } from '../ui.js';
 
 export function recordRows(exercises, workouts) {
@@ -85,7 +86,7 @@ export async function renderProgress({ isCurrent }) {
         </div>
       </div>
 
-      <div class="card consistency">
+      <div class="card consistency"${algo('streak')}>
         <div class="card-head"><h2>${t('progress.consistency')}</h2></div>
         <div class="consistency-body">
           <div class="score">
@@ -97,13 +98,13 @@ export async function renderProgress({ isCurrent }) {
         </div>
       </div>
 
-      <div class="card">
+      <div class="card"${algo('weeklyLoad')}>
         <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
         <div class="chart-box"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
       </div>
 
       <div class="grid grid-two progress-grid">
-        <div class="card">
+        <div class="card"${algo('records')}>
           <div class="card-head"><h2>${t('records.title')}</h2></div>
           ${renderRecords(recordRows(exercises, workouts))}
         </div>

@@ -1,6 +1,7 @@
 import { createExercise, deleteExercise, fetchExercises, fetchWorkouts, updateExercise } from '../api.js';
 import { exerciseSessions } from '../algorithm.js';
 import { sparkline, trendValues } from '../graphics.js';
+import { algo } from '../algoInspector.js';
 import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
 import { CATEGORIES } from '../format.js';
@@ -76,7 +77,10 @@ function renderList(exercises, workouts) {
             </p>
             ${muscles.length ? `<p class="list-item-meta">${t('ex.muscles', { list: muscles.map((muscle) => t(`muscle.${muscle}`)).join(', ') })}</p>` : ''}
           </div>
-          ${sparkline(trendValues(exerciseSessions(workouts, exercise.id)))}
+          ${(() => {
+            const line = sparkline(trendValues(exerciseSessions(workouts, exercise.id)));
+            return line ? `<span class="spark-wrap"${algo('records')}>${line}</span>` : '';
+          })()}
           ${exercise.user_id === userId
             ? `<div class="item-actions">
                 <button class="btn btn-ghost btn-small" type="button" data-edit="${exercise.id}">${t('common.edit')}</button>
