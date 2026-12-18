@@ -72,12 +72,14 @@ PDF файловете се правят от `docs/PROJECT_DOCUMENTATION.md` и
 ## Структура
 
 ```text
-database/      SQL схема (schema.sql), миграция за Етап 4 и тестови данни (seed.sql)
+database/      SQL схема (schema.sql), миграция за Етап 4 и тестови данни (seed.sql, showcase.sql)
 docs/          Документация, макети и планиране
+models/        Скрипт за Blender, който прави 3D фигурата
 src/           Код на приложението
   css/         Стилове
   js/          Логика: връзка със Supabase, вход, маршрути, валидация
   js/views/    Отделните екрани
+  models/      Готовият 3D модел за сайта
 tests/         Автоматизирани тестове (Vitest)
 presentation/  Материали за защитата
 .github/       GitHub Actions (тестове и публикуване)
@@ -85,7 +87,7 @@ presentation/  Материали за защитата
 
 ## Тестови акаунти
 
-`demo@sporttrack.test` (с демо данни), `test2@sporttrack.test` (празен, за проверка на правата) и `admin@sporttrack.test` (администратор). Паролите се предоставят отделно при предаването.
+`showcase@sporttrack.test` (12 седмици история, за представяне), `demo@sporttrack.test` (с демо данни), `test2@sporttrack.test` (празен, за проверка на правата) и `admin@sporttrack.test` (администратор). Паролите се предоставят отделно при предаването.
 
 ## Лиценз
 

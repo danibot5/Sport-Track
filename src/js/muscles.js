@@ -66,7 +66,7 @@ export function muscleFigure(active = [], levels = {}, interactive = false) {
   const view = (muscles, x) => `<g transform="translate(${x} 0)">${BODY}${Object.entries(muscles)
     .map(([name, shapes]) => `<g data-muscle="${name}"${mark(name)}><title>${t(`muscle.${name}`)}</title>${mirrored(shapes)}</g>`)
     .join('')}</g>`;
-  return `<svg class="muscle-map${interactive ? ' is-interactive' : ''}" viewBox="0 0 160 200"${interactive ? '' : ' aria-hidden="true"'}>${view(FRONT, 40)}${view(BACK, 120)}</svg>`;
+  return `<muscle-map class="muscle-map${interactive ? ' is-interactive' : ''}"><svg viewBox="0 0 160 200"${interactive ? '' : ' aria-hidden="true"'}>${view(FRONT, 40)}${view(BACK, 120)}</svg></muscle-map>`;
 }
 
 globalThis.document?.addEventListener('pointerover', (event) => {
