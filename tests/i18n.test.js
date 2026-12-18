@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { CATEGORIES } from '../src/js/format.js';
 import { fetchExercises, fetchPlans } from '../src/js/api.js';
 import { getLang, localize, setLang, t, tn, TRANSLATIONS, tx } from '../src/js/i18n.js';
 import { muscleFigure, MUSCLES, musclesUsed } from '../src/js/muscles.js';
@@ -33,14 +32,15 @@ function usedKeys() {
     }
     for (const match of text.matchAll(/data-i18n(?:-label)?="([\w.]+)"/g)) keys.add(match[1]);
   });
-  CATEGORIES.forEach((id) => keys.add(`category.${id}`));
+  ['overview', 'exercises', 'categories', 'templates', 'users'].forEach((tab) => keys.add(`admin.tab.${tab}`));
+  ['user', 'admin'].forEach((role) => keys.add(`role.${role}`));
   MUSCLES.forEach((muscle) => keys.add(`muscle.${muscle}`));
   ['workouts_per_week', 'weekly_volume', 'custom'].forEach((type) => keys.add(`goalType.${type}`));
   ['up', 'down', 'same', 'none'].forEach((trend) => keys.add(`load.${trend}`));
   ['all', 'active', 'completed'].forEach((filter) => keys.add(`goals.filter.${filter}`));
   ['up', 'down', 'same'].forEach((direction) => keys.add(`spark.${direction}`));
   ['volume', 'weeklyLoad', 'goalProgress', 'records', 'nextStep', 'streak', 'muscleLoad'].forEach((id) => ['title', 'text', 'formula', 'where'].forEach((part) => keys.add(`algo.${id}.${part}`)));
-  ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress', 'profile', 'algorithms'].forEach((route) => keys.add(`nav.${route}`));
+  ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress', 'profile', 'algorithms', 'admin'].forEach((route) => keys.add(`nav.${route}`));
   return [...keys];
 }
 

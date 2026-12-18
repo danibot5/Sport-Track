@@ -5,8 +5,11 @@ drop table if exists public.workouts cascade;
 drop table if exists public.plan_items cascade;
 drop table if exists public.plans cascade;
 drop table if exists public.exercises cascade;
+drop table if exists public.categories cascade;
 drop table if exists public.profiles cascade;
 drop function if exists public.handle_new_user() cascade;
+drop function if exists public.admin_stats() cascade;
+drop function if exists public.set_user_role(uuid, text) cascade;
 drop function if exists public.is_admin() cascade;
 drop function if exists public.default_display_name(jsonb, text) cascade;
 
@@ -17,11 +20,27 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
+create table public.categories (
+  id text primary key check (id ~ '^[a-z][a-z0-9-]{1,29}$'),
+  name_bg text not null check (char_length(trim(name_bg)) between 2 and 30),
+  name_en text not null check (char_length(trim(name_en)) between 2 and 30),
+  created_at timestamptz not null default now()
+);
+
+create unique index categories_name_bg_unique on public.categories (lower(name_bg));
+create unique index categories_name_en_unique on public.categories (lower(name_en));
+
+insert into public.categories (id, name_bg, name_en) values
+  ('strength', 'Сила', 'Strength'),
+  ('cardio', 'Кардио', 'Cardio'),
+  ('flexibility', 'Гъвкавост', 'Flexibility'),
+  ('other', 'Друго', 'Other');
+
 create table public.exercises (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles (id) on delete cascade,
   name text not null check (char_length(trim(name)) between 2 and 60),
-  category text not null default 'strength' check (category in ('strength', 'cardio', 'flexibility', 'other')),
+  category text not null default 'strength' references public.categories (id) on delete restrict,
   uses_weight boolean not null default true,
   muscles text[] not null default '{}' check (muscles <@ array['chest', 'shoulders', 'biceps', 'triceps', 'forearms', 'abs', 'back', 'traps', 'lowerBack', 'glutes', 'quads', 'hamstrings', 'calves']),
   created_at timestamptz not null default now()
@@ -32,7 +51,7 @@ create unique index exercises_global_name_unique on public.exercises (lower(name
 
 create table public.plans (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.profiles (id) on delete cascade,
+  user_id uuid references public.profiles (id) on delete cascade,
   name text not null check (char_length(trim(name)) between 2 and 60),
   description text check (description is null or char_length(description) <= 500),
   created_at timestamptz not null default now()
@@ -77,7 +96,7 @@ create table public.goals (
   user_id uuid not null references public.profiles (id) on delete cascade,
   title text not null check (char_length(trim(title)) between 2 and 80),
   goal_type text not null default 'workouts_per_week' check (goal_type in ('workouts_per_week', 'weekly_volume', 'custom', 'exercise_weight')),
-  exercise_id uuid references public.exercises (id) on delete cascade,
+  exercise_id uuid references public.exercises (id) on delete no action,
   target_value numeric(10, 2) not null check (target_value > 0),
   unit text not null check (char_length(trim(unit)) between 1 and 20),
   due_date date,
@@ -96,6 +115,7 @@ create table public.body_weights (
 );
 
 create index exercises_user_id_idx on public.exercises (user_id);
+create index exercises_category_idx on public.exercises (category);
 create index plans_user_id_idx on public.plans (user_id);
 create index plan_items_plan_id_idx on public.plan_items (plan_id);
 create index plan_items_exercise_id_idx on public.plan_items (exercise_id);
@@ -117,6 +137,54 @@ as $$
     select 1 from public.profiles
     where id = (select auth.uid()) and role = 'admin'
   );
+$$;
+
+create function public.admin_stats()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'admin role required' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'users', (select count(*) from public.profiles),
+    'active_users', (select count(distinct user_id) from public.workouts where workout_date between current_date - 6 and current_date),
+    'workouts', (select count(*) from public.workouts),
+    'recent_workouts', (select count(*) from public.workouts where workout_date between current_date - 6 and current_date),
+    'shared_exercises', (select count(*) from public.exercises where user_id is null),
+    'templates', (select count(*) from public.plans where user_id is null),
+    'top_exercises', (
+      select coalesce(jsonb_agg(jsonb_build_object('name', top.name, 'sets', top.sets) order by top.sets desc, top.name), '[]'::jsonb)
+      from (
+        select e.name, count(*) as sets
+        from public.workout_items wi
+        join public.exercises e on e.id = wi.exercise_id
+        where e.user_id is null
+        group by e.id, e.name
+        order by count(*) desc, e.name
+        limit 5
+      ) as top
+    )
+  );
+end;
+$$;
+
+create function public.set_user_role(target_id uuid, new_role text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() or target_id = (select auth.uid()) then
+    raise exception 'role change not allowed' using errcode = '42501';
+  end if;
+  update public.profiles set role = new_role where id = target_id;
+end;
 $$;
 
 create function public.default_display_name(meta jsonb, email text)
@@ -158,6 +226,7 @@ from auth.users
 on conflict (id) do nothing;
 
 alter table public.profiles enable row level security;
+alter table public.categories enable row level security;
 alter table public.exercises enable row level security;
 alter table public.plans enable row level security;
 alter table public.plan_items enable row level security;
@@ -195,21 +264,48 @@ create policy "exercises_delete_own" on public.exercises
   for delete to authenticated
   using (user_id = (select auth.uid()) or (user_id is null and (select public.is_admin())));
 
+create policy "categories_select_all" on public.categories
+  for select to authenticated
+  using (true);
+
+create policy "categories_admin" on public.categories
+  for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+create policy "plans_select_templates" on public.plans
+  for select to authenticated
+  using (user_id is null);
+
 create policy "plans_all_own" on public.plans
   for all to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  using (user_id = (select auth.uid()) or (user_id is null and (select public.is_admin())))
+  with check (user_id = (select auth.uid()) or (user_id is null and (select public.is_admin())));
+
+create policy "plan_items_select_templates" on public.plan_items
+  for select to authenticated
+  using (
+    exists (select 1 from public.plans p where p.id = plan_items.plan_id and p.user_id is null)
+  );
 
 create policy "plan_items_all_own" on public.plan_items
   for all to authenticated
   using (
-    exists (select 1 from public.plans p where p.id = plan_items.plan_id and p.user_id = (select auth.uid()))
+    exists (
+      select 1 from public.plans p
+      where p.id = plan_items.plan_id
+        and (p.user_id = (select auth.uid()) or (p.user_id is null and (select public.is_admin())))
+    )
   )
   with check (
-    exists (select 1 from public.plans p where p.id = plan_items.plan_id and p.user_id = (select auth.uid()))
-    and exists (
-      select 1 from public.exercises e
-      where e.id = plan_items.exercise_id and (e.user_id is null or e.user_id = (select auth.uid()))
+    exists (
+      select 1 from public.plans p
+      join public.exercises e on e.id = plan_items.exercise_id
+      where p.id = plan_items.plan_id
+        and (
+          (p.user_id = (select auth.uid()) and (e.user_id is null or e.user_id = (select auth.uid())))
+          or (p.user_id is null and e.user_id is null and (select public.is_admin()))
+        )
     )
   );
 
@@ -258,3 +354,8 @@ create policy "body_weights_all_own" on public.body_weights
 
 grant select, insert, update, delete on public.exercises, public.plans, public.plan_items, public.workouts, public.workout_items, public.goals, public.body_weights to authenticated;
 grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.categories to authenticated;
+revoke all on all tables in schema public from anon;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.is_admin(), public.admin_stats(), public.set_user_role(uuid, text) from public, anon;
+grant execute on function public.is_admin(), public.admin_stats(), public.set_user_role(uuid, text) to authenticated;

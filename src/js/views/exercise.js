@@ -1,5 +1,6 @@
-import { fetchExercises, fetchPlans, fetchWorkouts } from '../api.js';
+import { fetchCategories, fetchExercises, fetchPlans, fetchWorkouts } from '../api.js';
 import { exerciseSessions, nextStep, personalRecords } from '../algorithm.js';
+import { categoryName } from '../categories.js';
 import { formatDate, formatNumber, formatShortDate } from '../format.js';
 import { t, tn } from '../i18n.js';
 import { muscleCard } from '../muscles.js';
@@ -52,7 +53,7 @@ function renderHistory(sessions) {
 }
 
 export async function renderExerciseDetail(id, isCurrent) {
-  const [exercises, workouts, plans] = await Promise.all([fetchExercises(), fetchWorkouts(), fetchPlans()]);
+  const [exercises, workouts, plans] = await Promise.all([fetchExercises(), fetchWorkouts(), fetchPlans(), fetchCategories()]);
   if (!isCurrent()) {
     return;
   }
@@ -82,7 +83,7 @@ export async function renderExerciseDetail(id, isCurrent) {
         <div>
           <h1>${escapeHtml(exercise.name)}</h1>
           <p class="detail-meta">
-            <span>${t(`category.${exercise.category}`)}</span>
+            <span>${escapeHtml(categoryName(exercise.category))}</span>
             <span>${exercise.uses_weight ? t('ex.withWeight') : t('ex.noWeight')}</span>
             <span>${tn('plural.workouts', sessions.length)}</span>
           </p>

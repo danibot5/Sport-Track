@@ -1,5 +1,5 @@
 import { isConfigured, supabase } from './supabaseClient.js';
-import { getDisplayName, getUser, loadProfile, loadSession, setSessionUser, signOut } from './auth.js';
+import { getDisplayName, getProfile, getUser, loadProfile, loadSession, setSessionUser, signOut } from './auth.js';
 import { navigate, resolveRoute } from './router.js';
 import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
 import { translateError } from './errors.js';
@@ -16,6 +16,7 @@ import { renderGoals } from './views/goals.js';
 import { renderProgress } from './views/progress.js';
 import { renderProfile } from './views/profile.js';
 import { renderAlgorithms } from './views/algorithms.js';
+import { renderAdmin } from './views/admin.js';
 import { renderSetupNotice } from './views/setup.js';
 
 const ROUTES = {
@@ -28,7 +29,8 @@ const ROUTES = {
   goals: renderGoals,
   progress: renderProgress,
   profile: renderProfile,
-  algorithms: renderAlgorithms
+  algorithms: renderAlgorithms,
+  admin: renderAdmin
 };
 
 const header = document.getElementById('app-header');
@@ -48,6 +50,7 @@ function updateChrome(routeName) {
   const loggedIn = Boolean(getUser());
   header.hidden = !loggedIn;
   userName.textContent = getDisplayName();
+  nav.querySelector('[data-route="admin"]').hidden = getProfile()?.role !== 'admin';
   nav.querySelectorAll('a[data-route]').forEach((link) => {
     if (link.dataset.route === routeName) {
       link.setAttribute('aria-current', 'page');
