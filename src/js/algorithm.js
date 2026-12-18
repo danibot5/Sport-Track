@@ -6,9 +6,10 @@
 //         2. Серии без тежест (лицеви опори, бягане) дават обем 0, а продължителността им се събира отделно в минути.
 //         3. Всяка тренировка се слага в календарната седмица (понеделник–неделя), в която е датата ѝ.
 //         4. За всяка седмица се сумират брой тренировки, серии, обем и минути.
-//         5. Промяната е ((текущ − предходен) / предходен) × 100, закръглена до 0,1.
+//         5. Предходната седмица се брои само до същия ден, до който има данни за текущата.
+//            Промяната е ((текущ − предходен) / предходен) × 100, закръглена до 0,1.
 //            При предходен обем 0 няма база за сравнение и промяната е null (без деление на нула).
-// Изход:  седмици { weekStart, workouts, sets, volume, minutes } и обобщение { current, previous, change, trend }.
+// Изход:  седмици { weekStart, workouts, sets, volume, minutes } и обобщение { current, previous, baseline, change, trend }.
 // Гранични случаи: празен масив, тренировка без серии, липсваща/отрицателна/нечислова стойност,
 //         дробна тежест (27,5 kg), бъдещи и много стари дати (не влизат в нито една седмица).
 // Сложност: O(n + w) време и O(w) памет, където n е броят серии, а w – броят седмици.
@@ -95,8 +96,14 @@ export function trend(change) {
 
 export function loadSummary(workouts, today = new Date()) {
   const [previous, current] = weeklyLoad(workouts, 2, today);
-  const change = percentChange(current.volume, previous.volume);
-  return { current, previous, change, trend: trend(change) };
+  const weekEnd = toIsoDate(addDays(startOfWeek(today), 6));
+  const dates = (workouts ?? []).map((workout) => workout.workout_date).filter((date) => date >= current.weekStart && date <= weekEnd);
+  const lastDay = [toIsoDate(addDays(today, -1)), ...dates].sort().at(-1);
+  const until = toIsoDate(addDays(parseIsoDate(lastDay), -7));
+  const [sameDays] = weeklyLoad((workouts ?? []).filter((workout) => workout.workout_date <= until), 2, today);
+  const baseline = { ...sameDays, until };
+  const change = percentChange(current.volume, baseline.volume);
+  return { current, previous, baseline, change, trend: trend(change) };
 }
 
 export function estimatedOneRepMax(repetitions, weight) {

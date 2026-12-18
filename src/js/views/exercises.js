@@ -2,6 +2,7 @@ import { createExercise, deleteExercise, fetchCategories, fetchExercises, fetchW
 import { exerciseSessions } from '../algorithm.js';
 import { sparkline, trendValues } from '../graphics.js';
 import { algo } from '../algoInspector.js';
+import { recordSteps } from '../algoExamples.js';
 import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
 import { categoryName, getCategories } from '../categories.js';
@@ -79,8 +80,9 @@ function renderList(exercises, workouts, ownerId) {
             ${muscles.length ? `<p class="list-item-meta">${t('ex.muscles', { list: muscles.map((muscle) => t(`muscle.${muscle}`)).join(', ') })}</p>` : ''}
           </div>
           ${(() => {
-            const line = sparkline(trendValues(exerciseSessions(workouts, exercise.id)));
-            return line ? `<span class="spark-wrap"${algo('records')}>${line}</span>` : '';
+            const sessions = exerciseSessions(workouts, exercise.id);
+            const line = sparkline(trendValues(sessions));
+            return line ? `<span class="spark-wrap"${algo('records', recordSteps(sessions))}>${line}</span>` : '';
           })()}
           ${exercise.user_id === ownerId
             ? `<div class="item-actions">

@@ -137,6 +137,26 @@ describe('loadSummary', () => {
     expect(summary.trend).toBe('up');
   });
 
+  it('сравнява само до същия ден, докато седмицата още тече', () => {
+    const lastWeek = [
+      { workout_date: '2026-11-02', workout_items: sets(1, 10, 100) },
+      { workout_date: '2026-11-05', workout_items: sets(1, 10, 200) }
+    ];
+    const monday = { workout_date: '2026-11-09', workout_items: sets(1, 10, 110) };
+    const wednesday = loadSummary([...lastWeek, monday], new Date(2026, 10, 11));
+    expect(wednesday.previous.volume).toBe(3000);
+    expect(wednesday.baseline).toMatchObject({ volume: 1000, until: '2026-11-03' });
+    expect(wednesday.change).toBe(10);
+    expect(loadSummary([...lastWeek, monday], today).change).toBe(10);
+    expect(loadSummary([...lastWeek, monday], new Date(2026, 10, 13)).change).toBe(-63.3);
+  });
+
+  it('не показва спад в понеделник, преди да е имало тренировка', () => {
+    const summary = loadSummary([{ workout_date: '2026-11-02', workout_items: sets(1, 10, 100) }], new Date(2026, 10, 9));
+    expect(summary.previous.volume).toBe(1000);
+    expect(summary.trend).toBe('none');
+  });
+
   it('не дели на нула при първа седмица', () => {
     const summary = loadSummary([fullBodyWorkout], today);
     expect(summary.change).toBeNull();
