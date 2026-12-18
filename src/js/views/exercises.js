@@ -1,19 +1,19 @@
-import { createExercise, deleteExercise, fetchExercises, fetchWorkouts, updateExercise } from '../api.js';
+import { createExercise, deleteExercise, fetchCategories, fetchExercises, fetchWorkouts, updateExercise } from '../api.js';
 import { exerciseSessions } from '../algorithm.js';
 import { sparkline, trendValues } from '../graphics.js';
 import { algo } from '../algoInspector.js';
 import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
-import { CATEGORIES } from '../format.js';
+import { categoryName, getCategories } from '../categories.js';
 import { getLocale, t } from '../i18n.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateExercise } from '../validation.js';
+import { adminTabs } from './adminTabs.js';
 import { renderExerciseDetail } from './exercise.js';
 
-const FILTERS = ['all', 'mine', ...CATEGORIES];
-
 let filter = 'all';
+let search = '';
 let muscleFilter = null;
 let editingId = null;
 let formOpen = false;
@@ -34,11 +34,13 @@ function filterLabel(id) {
   if (id === 'mine') {
     return t('ex.mine');
   }
-  return t(`category.${id}`);
+  return escapeHtml(categoryName(id));
 }
 
 function applyFilter(exercises) {
-  const byMuscle = muscleFilter ? exercises.filter((exercise) => (exercise.muscles ?? []).includes(muscleFilter)) : exercises;
+  const query = search.trim().toLowerCase();
+  const byMuscle = exercises.filter((exercise) =>
+    (!muscleFilter || (exercise.muscles ?? []).includes(muscleFilter)) && exercise.name.toLowerCase().includes(query));
   if (filter === 'all') {
     return byMuscle;
   }
@@ -58,11 +60,10 @@ function renderMuscleFilter() {
     </p>`;
 }
 
-function renderList(exercises, workouts) {
+function renderList(exercises, workouts, ownerId) {
   if (exercises.length === 0) {
     return `<p class="empty">${t('ex.empty')}</p>`;
   }
-  const userId = getUser().id;
   return `
     <ul class="list">
       ${exercises.map((exercise) => {
@@ -73,7 +74,7 @@ function renderList(exercises, workouts) {
           <div class="list-item-main">
             <a class="list-item-title" href="#/exercises/${exercise.id}">${escapeHtml(exercise.name)}</a>
             <p class="list-item-meta">
-              ${t(`category.${exercise.category}`)} · ${exercise.uses_weight ? t('ex.withWeight') : t('ex.noWeight')}
+              ${escapeHtml(categoryName(exercise.category))} · ${exercise.uses_weight ? t('ex.withWeight') : t('ex.noWeight')}
             </p>
             ${muscles.length ? `<p class="list-item-meta">${t('ex.muscles', { list: muscles.map((muscle) => t(`muscle.${muscle}`)).join(', ') })}</p>` : ''}
           </div>
@@ -81,7 +82,7 @@ function renderList(exercises, workouts) {
             const line = sparkline(trendValues(exerciseSessions(workouts, exercise.id)));
             return line ? `<span class="spark-wrap"${algo('records')}>${line}</span>` : '';
           })()}
-          ${exercise.user_id === userId
+          ${exercise.user_id === ownerId
             ? `<div class="item-actions">
                 <button class="btn btn-ghost btn-small" type="button" data-edit="${exercise.id}">${t('common.edit')}</button>
                 <button class="btn btn-danger btn-small" type="button" data-delete="${exercise.id}" data-name="${escapeHtml(exercise.name)}">${t('common.delete')}</button>
@@ -92,22 +93,32 @@ function renderList(exercises, workouts) {
     </ul>`;
 }
 
-export async function renderExercises({ params = [], isCurrent }) {
+export async function renderExercises({ params = [], isCurrent, shared = false }) {
   if (params[0]) {
     await renderExerciseDetail(params[0], isCurrent);
     return;
   }
-  let [exercises, workouts] = await Promise.all([fetchExercises(), fetchWorkouts()]);
+  let [exercises, workouts] = await Promise.all([fetchExercises(), shared ? [] : fetchWorkouts(), fetchCategories()]);
   if (!isCurrent()) {
     return;
+  }
+  const ownerId = shared ? null : getUser().id;
+  if (shared) {
+    exercises = exercises.filter((exercise) => !exercise.user_id);
+  }
+  const categoryIds = getCategories().map((category) => category.id);
+  const filters = ['all', ...(shared ? [] : ['mine']), ...categoryIds];
+  if (!filters.includes(filter)) {
+    filter = 'all';
   }
 
   const main = setView(`
     <section>
+      ${shared ? adminTabs('exercises') : ''}
       <div class="page-head">
         <div>
-          <h1>${t('nav.exercises')}</h1>
-          <p>${t('ex.subtitle')}</p>
+          <h1>${t(shared ? 'admin.tab.exercises' : 'nav.exercises')}</h1>
+          <p>${t(shared ? 'admin.exercisesText' : 'ex.subtitle')}</p>
         </div>
         <button class="btn" type="button" data-open-form>${t('ex.new')}</button>
       </div>
@@ -125,7 +136,7 @@ export async function renderExercises({ params = [], isCurrent }) {
             <div class="field">
               <label for="exercise-category">${t('ex.category')}</label>
               <select id="exercise-category" name="category" required>
-                ${CATEGORIES.map((id) => `<option value="${id}">${t(`category.${id}`)}</option>`).join('')}
+                ${categoryIds.map((id) => `<option value="${id}">${escapeHtml(categoryName(id))}</option>`).join('')}
               </select>
               <p class="field-error" data-error-for="category"></p>
             </div>
@@ -153,8 +164,12 @@ export async function renderExercises({ params = [], isCurrent }) {
             <h2>${t('ex.library')}</h2>
             <span class="badge" id="exercise-count"></span>
           </div>
+          <div class="field search-field">
+            <label for="exercise-search">${t('ex.search')}</label>
+            <input id="exercise-search" type="search" value="${escapeHtml(search)}">
+          </div>
           <div class="filters" role="group" aria-label="${t('ex.filterLabel')}">
-            ${FILTERS.map((id) => `<button class="chip" type="button" data-filter="${id}" aria-pressed="${id === filter}">${filterLabel(id)}</button>`).join('')}
+            ${filters.map((id) => `<button class="chip" type="button" data-filter="${id}" aria-pressed="${id === filter}">${filterLabel(id)}</button>`).join('')}
           </div>
           <div class="library-layout">
             <div class="muscle-filter" id="muscle-filter" role="group" aria-label="${t('ex.muscleFilter')}">${renderMuscleFilter()}</div>
@@ -215,9 +230,14 @@ export async function renderExercises({ params = [], isCurrent }) {
 
   function refreshList() {
     const visible = applyFilter(exercises);
-    listContainer.innerHTML = renderList(visible, workouts);
+    listContainer.innerHTML = renderList(visible, workouts, ownerId);
     countBadge.textContent = t('ex.count', { n: visible.length });
   }
+
+  main.querySelector('#exercise-search').addEventListener('input', (event) => {
+    search = event.target.value;
+    refreshList();
+  });
 
   const muscleBox = main.querySelector('#muscle-filter');
   function pickMuscle(name) {
@@ -304,7 +324,7 @@ export async function renderExercises({ params = [], isCurrent }) {
         const updated = await updateExercise(editingId, values);
         exercises = sortByName(exercises.map((exercise) => (exercise.id === updated.id ? updated : exercise)));
       } else {
-        const created = await createExercise(values);
+        const created = await createExercise(values, ownerId);
         exercises = sortByName([...exercises, created]);
       }
       setBusy(submitButton, false);

@@ -1021,11 +1021,29 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   cursor: pointer;
 }
 
+a.chip {
+  text-decoration: none;
+}
+
+.admin-tabs {
+  margin-bottom: 1.25rem;
+}
+
+.search-field {
+  max-width: 22rem;
+  margin-bottom: 0.75rem;
+}
+
+.templates-head {
+  margin-top: 2.5rem;
+}
+
 .chip:hover {
   border-color: var(--color-primary);
 }
 
 .chip[aria-pressed="true"],
+.chip[aria-current="page"],
 .chip:has(:checked) {
   background: var(--color-primary);
   border-color: var(--color-primary);

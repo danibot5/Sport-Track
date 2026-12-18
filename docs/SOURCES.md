@@ -7,14 +7,20 @@
 | @supabase/supabase-js | връзка с базата данни и вход | MIT | https://github.com/supabase/supabase-js |
 | Vite | dev сървър и build | MIT | https://vite.dev |
 | Vitest | автоматизирани тестове | MIT | https://vitest.dev |
+| jsdom | тестове на екраните без браузър | MIT | https://github.com/jsdom/jsdom |
 | Chart.js 4.6.2 | графики в „Прогрес“ и на страницата на упражнение | MIT | https://www.chartjs.org |
+
+Само за подготовка на документите, не са част от приложението: marked (MIT), mermaid (MIT) и Paged.js (MIT) за PDF файловете; PptxGenJS (MIT) и qrcode (MIT) за презентацията; Playwright (Apache-2.0) и PGlite (Apache-2.0) за тестовете в браузър и на базата.
+
+Всички изброени лицензи са съвместими с GNU GPL v3, под който е кодът на SportTrack.
 
 ## Услуги
 
 | Услуга | Употреба | Адрес |
 | --- | --- | --- |
 | Supabase | PostgreSQL, Auth, RLS | https://supabase.com/docs |
-| GitHub Pages | публикуване | https://docs.github.com/pages |
+| Vercel | публикуване на приложението | https://vercel.com/docs |
+| GitHub Pages | резервно публикуване | https://docs.github.com/pages |
 
 ## Изображения, иконки и шрифтове
 

@@ -15,6 +15,8 @@ const plan = {
 vi.mock('../src/js/api.js', () => ({
   fetchExercises: vi.fn(async () => exercises),
   fetchPlans: vi.fn(async () => [plan]),
+  fetchTemplates: vi.fn(async () => []),
+  fetchCategories: vi.fn(async () => []),
   fetchPlan: vi.fn(async (id) => (id === 'p1' ? plan : null)),
   fetchWorkout: vi.fn(async () => null),
   fetchWorkouts: vi.fn(async () => []),
@@ -238,7 +240,7 @@ describe('упражнения', () => {
     form.elements['muscle-quads'].checked = true;
     form.elements['muscle-calves'].checked = true;
     form.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(api.createExercise).toHaveBeenCalledWith(expect.objectContaining({ muscles: ['quads', 'calves'] })));
+    await vi.waitFor(() => expect(api.createExercise).toHaveBeenCalledWith(expect.objectContaining({ muscles: ['quads', 'calves'] }), 'u1'));
     await vi.waitFor(() => expect(document.querySelectorAll('#exercise-list [data-muscle="calves"].on')).toHaveLength(2));
     expect(form.elements['muscle-quads'].checked).toBe(false);
 

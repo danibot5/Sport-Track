@@ -1,4 +1,4 @@
-import { createPlan, deletePlan, fetchExercises, fetchPlan, fetchPlans, fetchWorkouts, updatePlan } from '../api.js';
+import { createPlan, deletePlan, fetchExercises, fetchPlan, fetchPlans, fetchTemplates, fetchWorkouts, updatePlan } from '../api.js';
 import { workoutLoad } from '../stats.js';
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
@@ -8,6 +8,7 @@ import { muscleCard, muscleFigure, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_PLAN_ITEMS, validatePlan } from '../validation.js';
+import { adminTabs } from './adminTabs.js';
 
 // Незаписаните промени остават при смяна на езика.
 let draft = null;
@@ -26,35 +27,71 @@ function describeTarget(item) {
   return parts.join(' ');
 }
 
-async function renderPlanList(isCurrent) {
-  const plans = await fetchPlans();
+function basePath(shared) {
+  return shared ? 'admin/templates' : 'plans';
+}
+
+function renderPlanItems(plan) {
+  return plan.plan_items.length === 0
+    ? `<p class="empty">${t('plans.noItems')}</p>`
+    : `<div class="plan-body">
+        <ol class="plan-items">
+          ${plan.plan_items.map((item) => `
+            <li><strong>${escapeHtml(item.exercise?.name ?? '—')}</strong> <span class="list-item-meta">${describeTarget(item)}</span></li>`).join('')}
+        </ol>
+        ${muscleFigure(musclesUsed(plan.plan_items))}
+      </div>`;
+}
+
+function renderTemplates(templates) {
+  if (templates.length === 0) {
+    return '';
+  }
+  return `
+    <div class="page-head templates-head">
+      <div>
+        <h2>${t('plans.templates')}</h2>
+        <p>${t('plans.templatesText')}</p>
+      </div>
+    </div>
+    <div class="grid grid-two">
+      ${templates.map((template) => `
+        <div class="card plan-card">
+          <div class="card-head">
+            <h2>${escapeHtml(template.name)}</h2>
+            <span class="badge">${t('plans.template')}</span>
+          </div>
+          ${template.description ? `<p>${escapeHtml(template.description)}</p>` : ''}
+          ${renderPlanItems(template)}
+          <div class="item-actions card-actions">
+            <button class="btn btn-small" type="button" data-copy="${template.id}">${t('plans.copyTemplate')}</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function renderPlanList(isCurrent, shared) {
+  const base = basePath(shared);
+  const [plans, templates] = await Promise.all(shared ? [fetchTemplates(), []] : [fetchPlans(), fetchTemplates()]);
   if (!isCurrent()) {
     return;
   }
 
   const content = plans.length === 0
-    ? renderEmpty(t('plans.empty'), `<a class="btn" href="#/plans/new">${t('plans.new')}</a>`)
+    ? renderEmpty(t(shared ? 'admin.noTemplates' : 'plans.empty'), `<a class="btn" href="#/${base}/new">${t(shared ? 'admin.newTemplate' : 'plans.new')}</a>`)
     : `
       <div class="grid grid-two">
         ${plans.map((plan) => `
           <article class="card plan-card">
             <div class="card-head">
-              <h2><a href="#/plans/${plan.id}">${escapeHtml(plan.name)}</a></h2>
+              <h2><a href="#/${base}/${plan.id}${shared ? '/edit' : ''}">${escapeHtml(plan.name)}</a></h2>
               <span class="badge badge-primary">${tn('plural.exercises', plan.plan_items.length)}</span>
             </div>
             ${plan.description ? `<p>${escapeHtml(plan.description)}</p>` : ''}
-            ${plan.plan_items.length === 0
-              ? `<p class="empty">${t('plans.noItems')}</p>`
-              : `<div class="plan-body">
-                  <ol class="plan-items">
-                    ${plan.plan_items.map((item) => `
-                      <li><strong>${escapeHtml(item.exercise?.name ?? '—')}</strong> <span class="list-item-meta">${describeTarget(item)}</span></li>`).join('')}
-                  </ol>
-                  ${muscleFigure(musclesUsed(plan.plan_items))}
-                </div>`}
+            ${renderPlanItems(plan)}
             <div class="item-actions card-actions">
-              ${plan.plan_items.length > 0 ? `<a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
-              <a class="btn btn-ghost btn-small" href="#/plans/${plan.id}/edit">${t('common.edit')}</a>
+              ${plan.plan_items.length > 0 && !shared ? `<a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
+              <a class="btn btn-ghost btn-small" href="#/${base}/${plan.id}/edit">${t('common.edit')}</a>
               <button class="btn btn-danger btn-small" type="button" data-delete="${plan.id}" data-name="${escapeHtml(plan.name)}">${t('common.delete')}</button>
             </div>
           </article>`).join('')}
@@ -62,21 +99,39 @@ async function renderPlanList(isCurrent) {
 
   const main = setView(`
     <section>
+      ${shared ? adminTabs('templates') : ''}
       <div class="page-head">
         <div>
-          <h1>${t('nav.plans')}</h1>
-          <p>${t('plans.subtitle')}</p>
+          <h1>${t(shared ? 'admin.tab.templates' : 'nav.plans')}</h1>
+          <p>${t(shared ? 'admin.templatesText' : 'plans.subtitle')}</p>
         </div>
-        <a class="btn" href="#/plans/new">${t('plans.new')}</a>
+        <a class="btn" href="#/${base}/new">${t(shared ? 'admin.newTemplate' : 'plans.new')}</a>
       </div>
       ${content}
+      ${renderTemplates(templates)}
     </section>
   `);
 
   const section = main.querySelector('section');
   section.addEventListener('click', async (event) => {
+    const copy = event.target.closest('[data-copy]');
+    if (copy) {
+      const template = templates.find((item) => item.id === copy.dataset.copy);
+      setBusy(copy, true);
+      try {
+        await createPlan({ name: template.name, description: template.description, items: itemsFromPlan(template) });
+        showToast(t('plans.copied'), 'success');
+        if (isCurrent()) {
+          await renderPlanList(isCurrent, shared);
+        }
+      } catch (error) {
+        setBusy(copy, false);
+        showToast(translateError(error), 'error');
+      }
+      return;
+    }
     const button = event.target.closest('[data-delete]');
-    if (!button || !window.confirm(t('plans.confirmDelete', { name: button.dataset.name }))) {
+    if (!button || !window.confirm(t(shared ? 'admin.confirmTemplate' : 'plans.confirmDelete', { name: button.dataset.name }))) {
       return;
     }
     setBusy(button, true, t('common.deleting'));
@@ -85,7 +140,7 @@ async function renderPlanList(isCurrent) {
       showToast(t('plans.deleted'), 'success');
       button.closest('article').remove();
       if (!section.querySelector('article')) {
-        await renderPlanList(isCurrent);
+        await renderPlanList(isCurrent, shared);
       }
     } catch (error) {
       setBusy(button, false);
@@ -206,16 +261,18 @@ function readPlanForm(form, rows) {
   };
 }
 
-async function renderPlanForm(planId, isCurrent) {
+async function renderPlanForm(planId, isCurrent, shared) {
   const key = window.location.hash;
-  const [exercises, plan] = await Promise.all([fetchExercises(), planId ? fetchPlan(planId) : null]);
+  const base = basePath(shared);
+  const [allExercises, plan] = await Promise.all([fetchExercises(), planId ? fetchPlan(planId) : null]);
   if (!isCurrent()) {
     return;
   }
+  const exercises = shared ? allExercises.filter((exercise) => !exercise.user_id) : allExercises;
   if (planId && !plan) {
     setView(`
       <section>
-        <a class="back-link" href="#/plans">${t('common.back')}</a>
+        <a class="back-link" href="#/${base}">${t('common.back')}</a>
         ${renderEmpty(t('plans.notFound'))}
       </section>
     `);
@@ -234,10 +291,10 @@ async function renderPlanForm(planId, isCurrent) {
 
   const main = setView(`
     <section>
-      <a class="back-link" href="#/plans">${t('common.back')}</a>
+      <a class="back-link" href="#/${base}">${t('common.back')}</a>
       <div class="page-head">
         <div>
-          <h1>${plan ? t('plans.edit') : t('plans.new')}</h1>
+          <h1>${shared ? t(plan ? 'admin.editTemplate' : 'admin.newTemplate') : t(plan ? 'plans.edit' : 'plans.new')}</h1>
           <p>${t('plans.formHint')}</p>
         </div>
       </div>
@@ -263,8 +320,8 @@ async function renderPlanForm(planId, isCurrent) {
         </fieldset>
 
         <div class="form-actions">
-          <button class="btn" type="submit">${plan ? t('common.saveChanges') : t('plans.save')}</button>
-          <a class="btn btn-ghost" href="#/plans">${t('common.cancel')}</a>
+          <button class="btn" type="submit">${t(plan ? 'common.saveChanges' : shared ? 'admin.saveTemplate' : 'plans.save')}</button>
+          <a class="btn btn-ghost" href="#/${base}">${t('common.cancel')}</a>
         </div>
       </form>
     </section>
@@ -318,11 +375,11 @@ async function renderPlanForm(planId, isCurrent) {
       if (plan) {
         await updatePlan(plan.id, current, plan.plan_items.map((item) => item.id));
       } else {
-        await createPlan(current);
+        await createPlan(current, shared ? null : undefined);
       }
       draft = null;
-      showToast(plan ? t('plans.updated') : t('plans.created'), 'success');
-      navigate('plans');
+      showToast(shared ? t('admin.templateSaved') : t(plan ? 'plans.updated' : 'plans.created'), 'success');
+      navigate(...base.split('/'));
     } catch (error) {
       setBusy(button, false);
       setFormAlert(form, translateError(error));
@@ -332,20 +389,20 @@ async function renderPlanForm(planId, isCurrent) {
   refresh();
 }
 
-export async function renderPlans({ params, isCurrent }) {
+export async function renderPlans({ params, isCurrent, shared = false }) {
   const [first, second] = params;
   if (first === 'new') {
-    await renderPlanForm(null, isCurrent);
+    await renderPlanForm(null, isCurrent, shared);
     return;
   }
   if (first && second === 'edit') {
-    await renderPlanForm(first, isCurrent);
+    await renderPlanForm(first, isCurrent, shared);
     return;
   }
   draft = null;
-  if (first) {
+  if (first && !shared) {
     await renderPlanDetail(first, isCurrent);
     return;
   }
-  await renderPlanList(isCurrent);
+  await renderPlanList(isCurrent, shared);
 }

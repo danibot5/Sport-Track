@@ -23,6 +23,7 @@ const AUTH_MESSAGES = [
 const DB_MESSAGES = {
   '23505': 'err.duplicate',
   '23503': 'err.inUse',
+  '23001': 'err.inUse',
   '23514': 'err.outOfRange',
   '23502': 'err.required',
   '42501': 'err.forbidden',

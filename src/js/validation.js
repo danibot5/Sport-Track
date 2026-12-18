@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
-import { CATEGORIES, GOAL_TYPES } from './format.js';
+import { categorySlug, getCategories } from './categories.js';
+import { GOAL_TYPES } from './format.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -97,8 +98,21 @@ export function validateExercise({ name, category }, takenNames = []) {
   } else if (takenNames.some(sameName)) {
     errors.name = t('err.duplicate');
   }
-  if (!CATEGORIES.includes(category)) {
+  if (!getCategories().some((item) => item.id === category)) {
     errors.category = t('val.category');
+  }
+  return result(errors);
+}
+
+export function validateCategory({ nameBg, nameEn }) {
+  const errors = {};
+  if (textLength(nameBg) < 2 || textLength(nameBg) > 30) {
+    errors.nameBg = t('val.categoryName');
+  }
+  if (textLength(nameEn) < 2 || textLength(nameEn) > 30) {
+    errors.nameEn = t('val.categoryName');
+  } else if (categorySlug(nameEn).length < 2) {
+    errors.nameEn = t('val.categoryLatin');
   }
   return result(errors);
 }

@@ -41,6 +41,10 @@ export function tx(text) {
   return (currentLang === 'en' ? TO_EN : TO_BG).get(text) ?? text;
 }
 
+export function canonical(text) {
+  return TO_BG.get(text) ?? text;
+}
+
 export function localize(data) {
   if (Array.isArray(data)) {
     data.forEach(localize);
