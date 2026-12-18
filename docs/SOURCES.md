@@ -8,6 +8,7 @@
 | Vite | dev сървър и build | MIT | https://vite.dev |
 | Vitest | автоматизирани тестове | MIT | https://vitest.dev |
 | jsdom | тестове на екраните без браузър | MIT | https://github.com/jsdom/jsdom |
+| three.js 0.187.0 | 3D фигурата с мускулите | MIT | https://threejs.org |
 | Chart.js 4.6.2 | графики в „Прогрес“ и на страницата на упражнение | MIT | https://www.chartjs.org |
 
 Само за подготовка на документите, не са част от приложението: marked (MIT), mermaid (MIT) и Paged.js (MIT) за PDF файловете; PptxGenJS (MIT) и qrcode (MIT) за презентацията; Playwright (Apache-2.0) и PGlite (Apache-2.0) за тестовете в браузър и на базата.
@@ -25,7 +26,8 @@
 ## Изображения, иконки и шрифтове
 
 - Логото (`src/favicon.svg`) е създадено от екипа като прост SVG.
-- Фигурата с мускулите (`src/js/muscles.js`) е собствена SVG рисунка, генерирана с ИИ за проекта. Идеята за оцветени мускули е от Hevy (виж RESEARCH.md); не са използвани техни изображения или видеа.
+- 3D тялото (`src/models/body.bin`) е направено от модела „realistic male body“ в [Human Base Meshes v1.4.1](https://www.blender.org/download/demo-files/) на Blender Studio, лиценз CC0. Скриптът `models/build_body.py` (за Blender 5.3) очертава 13-те мускула, изглажда лицето и намалява размера му.
+- Плоската фигура, която се показва, ако браузърът не поддържа 3D (`src/js/muscles.js`) е собствена SVG рисунка, генерирана с ИИ за проекта. Идеята за оцветени мускули е от Hevy (виж RESEARCH.md); не са използвани техни изображения или видеа.
 - Шрифтове: [Onest](https://github.com/simpals/onest) за текста и [Unbounded](https://github.com/googlefonts/unbounded) за заглавните числа. И двата са под лиценза SIL Open Font License 1.1 и поддържат кирилица. Файловете са в `src/fonts/` заедно с лицензите им и се зареждат от самия сайт, без външни заявки.
 - Иконите в менюто са прости SVG линии, нарисувани за проекта.
 - Не се използват снимки и звуци от външни източници.
