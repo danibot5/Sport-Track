@@ -11,6 +11,7 @@ import { groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount,
 import { restTimer } from '../timer.js';
 import { celebrate } from '../celebrate.js';
 import { algo } from '../algoInspector.js';
+import { namedResults, nextSteps, volumeSteps, weekSteps } from '../algoExamples.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
@@ -43,7 +44,7 @@ function groupByExercise(items) {
   return [...groups.values()];
 }
 
-function renderLogRow(workout) {
+function renderLogRow(workout, exercises) {
   const date = parseIsoDate(workout.workout_date);
   return `
     <li>
@@ -58,36 +59,36 @@ function renderLogRow(workout) {
         </span>
         <span class="log-side">
           ${workout.plan ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
-          <span class="log-volume"${algo('volume')}>${workoutLoad(workout)}</span>
+          <span class="log-volume"${algo('volume', volumeSteps(workout, exercises))}>${workoutLoad(workout)}</span>
         </span>
       </a>
     </li>`;
 }
 
-function renderWeekGroup(group) {
+function renderWeekGroup(group, exercises) {
   const start = parseIsoDate(group.weekStart);
   const volume = group.workouts.reduce((sum, workout) => sum + workoutVolume(workout), 0);
   return `
     <section class="card week-group">
       <div class="week-group-head">
         <h2>${formatWeekRange(start, addDays(start, 6))}</h2>
-        <p class="week-group-stats"${algo('weeklyLoad')}>
+        <p class="week-group-stats"${algo('weeklyLoad', weekSteps(group.workouts))}>
           <span>${tn('plural.workouts', group.workouts.length)}</span>
           ${volume > 0 ? `<span>${formatNumber(volume)} kg</span>` : ''}
         </p>
       </div>
-      <ul class="list">${group.workouts.map(renderLogRow).join('')}</ul>
+      <ul class="list">${group.workouts.map((workout) => renderLogRow(workout, exercises)).join('')}</ul>
     </section>`;
 }
 
 async function renderWorkoutList(isCurrent) {
-  const workouts = await fetchWorkouts();
+  const [workouts, exercises] = await Promise.all([fetchWorkouts(), fetchExercises()]);
   if (!isCurrent()) {
     return;
   }
   const listHtml = workouts.length === 0
     ? renderEmpty(t('dash.noWorkouts'), `<a class="btn" href="#/workouts/new">${t('wo.new')}</a>`)
-    : groupByWeek(workouts).map(renderWeekGroup).join('');
+    : groupByWeek(workouts).map((group) => renderWeekGroup(group, exercises)).join('');
 
   setView(`
     <section>
@@ -136,7 +137,7 @@ async function renderWorkoutDetail(id, isCurrent) {
           <p class="detail-meta">
             <span>${formatDate(workout.workout_date)}</span>
             ${planLink}
-            <span${algo('volume')}>${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</span>
+            <span${algo('volume', volumeSteps(workout))}>${t('wo.volume', { n: formatNumber(workoutVolume(workout)) })}</span>
             ${workout.rpe ? `<span>${t('wo.rpeValue', { n: workout.rpe })}</span>` : ''}
           </p>
         </div>
@@ -240,18 +241,21 @@ function readWorkoutForm(form, rows) {
   };
 }
 
+function lastSession(history, exerciseId, date) {
+  return exerciseSessions(history.filter((item) => !date || item.workout_date <= date), exerciseId).at(-1);
+}
+
 function renderLastTime(ids, exercises, history, date) {
   if (ids.length === 0) {
     return '';
   }
-  const earlier = history.filter((item) => !date || item.workout_date <= date);
   return `
     <h2>${t('last.title')}</h2>
     <p class="stat-note">${t('last.explain')}</p>
     <ul class="list">
       ${ids.map((id) => {
         const exercise = exercises.find((item) => item.id === id);
-        const session = exerciseSessions(earlier, id).at(-1);
+        const session = lastSession(history, id, date);
         const step = nextStepText(nextStep(session));
         return `
           <li class="last-item">
@@ -390,8 +394,13 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
     if (nextKey !== lastTimeKey) {
       lastTimeKey = nextKey;
       lastTime.innerHTML = renderLastTime(ids, exercises, history, current.workoutDate);
+      lastTime.dataset.algoSteps = namedResults(ids.map((id) => ({
+        name: exercises.find((item) => item.id === id)?.name ?? '—',
+        steps: nextSteps(lastSession(history, id, current.workoutDate))
+      }))).join('\n');
     }
-    const items = current.sets.map((set) => ({ repetitions: set.repetitions, weight_kg: set.weightKg }));
+    const items = current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }));
+    volume.dataset.algoSteps = volumeSteps({ workout_items: items.filter((item) => item.repetitions || item.duration_minutes) }, exercises).join('\n');
     volume.textContent = t('wo.volume', { n: formatNumber(workoutVolume({ workout_items: items })) });
   }
 

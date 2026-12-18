@@ -38,7 +38,7 @@ describe('режим „Алгоритми“', () => {
   it('бутонът включва ограждането, а натискане на оградено място показва описанието и кода', async () => {
     document.body.innerHTML = `
       <button data-algo-toggle aria-checked="false"></button>
-      <main id="main"><a href="#/workouts" data-algo="volume" data-algo-label="Обем">1630 kg</a></main>`;
+      <main id="main"><a href="#/workouts" data-algo="volume" data-algo-label="Обем" data-algo-steps="Клек &lt;b&gt;: 5 × 10 × 40 kg = 2000 kg&#10;Общо: 2000 kg">1630 kg</a></main>`;
     initAlgorithms();
     expect(document.documentElement.dataset.algorithms).toBe('off');
 
@@ -58,6 +58,7 @@ describe('режим „Алгоритми“', () => {
     await vi.waitFor(() => expect(document.querySelector('.algo-overlay')).not.toBeNull());
     const panel = document.querySelector('.algo-panel');
     expect(panel.querySelector('h2').textContent).toBe('1. Обем на тренировката');
+    expect([...panel.querySelectorAll('.algo-own li')].map((item) => item.textContent)).toEqual(['Клек <b>: 5 × 10 × 40 kg = 2000 kg', 'Общо: 2000 kg']);
     expect(panel.querySelector('.algo-kicker').textContent).toBe('Алгоритъм 1 от 7');
     expect(panel.querySelector('code').textContent).toContain('export function setVolume(');
     expect(panel.querySelector('code').textContent).toContain('export function workoutVolume(');

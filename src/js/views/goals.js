@@ -8,6 +8,7 @@ import { bestWeightFor, goalCurrentValue, goalProgress, goalSuggestions } from '
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { progressRing } from '../graphics.js';
 import { algo } from '../algoInspector.js';
+import { goalSteps } from '../algoExamples.js';
 import { validateGoal } from '../validation.js';
 
 const FILTERS = ['all', 'active', 'completed'];
@@ -104,7 +105,7 @@ function renderGoal(goal, { week, workouts, exercises }) {
   const prominent = !goal.completed && (goal.goal_type === 'custom' || (status.reached && !readyThisWeek));
   return `
     <li class="list-item goal-item">
-      ${progressRing(status.progress, t('dash.goalProgress'), 64, algo('goalProgress'))}
+      ${progressRing(status.progress, t('dash.goalProgress'), 64, algo('goalProgress', goalSteps(goal, week, workouts)))}
       <div class="list-item-main">
         <div class="goal-head">
           <p class="list-item-title">${escapeHtml(goal.title)}</p>

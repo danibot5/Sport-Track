@@ -2,6 +2,7 @@ import { logo } from '../logo.js';
 import { signIn } from '../auth.js';
 import { translateError } from '../errors.js';
 import { t } from '../i18n.js';
+import { initPasswordFields, passwordField } from '../passwordField.js';
 import { navigate } from '../router.js';
 import { authAside, authTools, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateLogin } from '../validation.js';
@@ -24,7 +25,7 @@ export async function renderLogin() {
           </div>
           <div class="field">
             <label for="login-password">${t('auth.password')}</label>
-            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+            ${passwordField('login-password', 'password', 'autocomplete="current-password"')}
             <p class="field-error" data-error-for="password"></p>
           </div>
           <button class="btn btn-block" type="submit">${t('login.submit')}</button>
@@ -35,6 +36,7 @@ export async function renderLogin() {
   `);
 
   const form = main.querySelector('#login-form');
+  initPasswordFields(form);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const values = {
