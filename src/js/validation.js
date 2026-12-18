@@ -1,6 +1,6 @@
 import { t } from './i18n.js';
 import { categorySlug, getCategories } from './categories.js';
-import { GOAL_TYPES } from './format.js';
+import { formatNumber, GOAL_TYPES } from './format.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -145,7 +145,7 @@ export function validateWorkoutSet({ repetitions, weightKg, durationMinutes }) {
   return result(errors);
 }
 
-export function validateGoal({ title, goalType = 'custom', exerciseId, targetValue, unit, dueDate }, today = new Date()) {
+export function validateGoal({ title, goalType = 'custom', exerciseId, targetValue, unit, dueDate, record = 0 }, today = new Date()) {
   const errors = {};
   if (!GOAL_TYPES.includes(goalType)) {
     errors.goalType = t('val.goalType');
@@ -160,9 +160,11 @@ export function validateGoal({ title, goalType = 'custom', exerciseId, targetVal
   if (isBlank(targetValue)) {
     errors.targetValue = t('val.targetRequired');
   } else {
-    const targetError = checkNumber(targetValue, { min: 0.01, max: 100000 });
+    const targetError = checkNumber(targetValue, goalType === 'workouts_per_week' ? { min: 1, max: 14, integer: true } : { min: 0.01, max: 100000 });
     if (targetError) {
       errors.targetValue = targetError;
+    } else if (goalType === 'exercise_weight' && Number(targetValue) <= record) {
+      errors.targetValue = t('val.goalBelowRecord', { n: formatNumber(record) });
     }
   }
   const unitLength = textLength(unit);

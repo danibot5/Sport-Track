@@ -32,6 +32,7 @@ function ticksFor(values) {
 
 class BarChart3d extends Stage {
   restYaw = -0.22;
+  autoSpeed = 0.3;
 
   build() {
     this.textCanvas = document.createElement('canvas');

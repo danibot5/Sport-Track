@@ -177,6 +177,8 @@ describe('нови проверки', () => {
     const goal = { title: 'Клек 100 kg', goalType: 'exercise_weight', targetValue: '100', unit: 'kg' };
     expect(validateGoal(goal, today).errors.exerciseId).toBeDefined();
     expect(validateGoal({ ...goal, exerciseId: 'squat' }, today).valid).toBe(true);
+    expect(validateGoal({ ...goal, exerciseId: 'squat', record: 100 }, today).errors.targetValue).toBeDefined();
+    expect(validateGoal({ title: 'Редовно', goalType: 'workouts_per_week', targetValue: '2.5', unit: 'тренировки' }, today).errors.targetValue).toBeDefined();
   });
 
   it('проверява телесното тегло и датата му', () => {

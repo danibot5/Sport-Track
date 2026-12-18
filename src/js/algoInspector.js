@@ -7,7 +7,7 @@ export const DOC_URL = 'https://github.com/danibot5/Sport-Track/blob/main/docs/A
 export const ALGORITHMS = {
   volume: { file: 'algorithm.js', functions: ['setVolume', 'workoutVolume', 'workoutMinutes'] },
   weeklyLoad: { file: 'algorithm.js', functions: ['weeklyLoad', 'percentChange', 'trend', 'loadSummary'] },
-  goalProgress: { file: 'stats.js', functions: ['goalCurrentValue', 'bestWeightFor', 'goalProgress'] },
+  goalProgress: { file: 'stats.js', functions: ['goalCurrentValue', 'bestWeightFor', 'goalProgress', 'goalSuggestions'] },
   records: { file: 'algorithm.js', functions: ['estimatedOneRepMax', 'exerciseSessions', 'personalRecords', 'findNewRecords'] },
   nextStep: { file: 'algorithm.js', functions: ['nextStep'] },
   streak: { file: 'algorithm.js', functions: ['weekStreak', 'activityCalendar'] },

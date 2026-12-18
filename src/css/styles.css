@@ -838,9 +838,116 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   }
 }
 
-#goal-form:not(:has(#goal-type option[value="custom"]:checked)) .goal-unit-field,
-#goal-form:not(:has(#goal-type option[value="exercise_weight"]:checked)) .goal-exercise-field {
+#goal-form-card {
+  align-self: start;
+}
+
+.goal-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.goal-kinds legend {
+  margin-bottom: 0.6rem;
+  padding: 0;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.goal-kind {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.goal-kind:hover {
+  border-color: var(--color-primary);
+}
+
+.goal-kind:has(:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.goal-kind:has(:focus-visible) {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.goal-kind input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.goal-kind .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-primary);
+}
+
+.goal-kind span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.goal-kind strong {
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+.goal-kind small {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.goal-amount {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.goal-amount input {
+  width: 8rem;
+}
+
+.goal-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.goal-suggestions:empty,
+.goal-preview:empty {
   display: none;
+}
+
+.goal-preview {
+  padding: 0.875rem 1rem;
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-alt);
+}
+
+.goal-preview p {
+  margin: 0;
 }
 
 /* Auth */
@@ -1250,20 +1357,6 @@ td.numeric,
 
 .muscle-map.is-3d canvas {
   display: block;
-}
-
-.muscle-map.is-3d .muscle-glow {
-  opacity: 0;
-}
-
-.muscle-map.is-pulsing .muscle-glow {
-  animation: muscle-glow 1.8s ease-in-out infinite;
-}
-
-@keyframes muscle-glow {
-  50% {
-    opacity: 1;
-  }
 }
 
 .muscle-map.is-interactive.is-over-muscle {

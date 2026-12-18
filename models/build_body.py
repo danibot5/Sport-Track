@@ -41,6 +41,7 @@ SHAPES = {
 SPREAD = 2.5
 BULGE = 0.4
 DETAIL = 4000
+SMALL = 0.15
 
 
 def rounded(points):
@@ -163,25 +164,37 @@ reduce.vertex_group = 'detail'
 reduce.vertex_group_factor = 1000
 reduce.use_collapse_triangulate = True
 light = baked(body)
-light.calc_loop_triangles()
-points = read(light.vertices, 'co', 3)
-triangles = read(light.loop_triangles, 'vertices', 3, np.int32)
-nearest = finder(coords)(points)
-normal = normals[nearest]
-weights = np.clip(0.5 + distances[nearest] / (2 * SPREAD), 0, 1)
-assert len(points) < 65536
-
-position = np.stack([points[:, 0], points[:, 2] - 0.84, -points[:, 1]], 1) / 0.9
-direction = np.stack([normal[:, 0], normal[:, 2], -normal[:, 1]], 1)
-assert np.abs(position).max() <= 1
 padded = lambda values, width: np.pad(values, ((0, 0), (0, width - values.shape[1])))
-data = b''.join([
-    np.array([len(points), triangles.size], '<u4').tobytes(),
-    padded(np.round(position * 32767).astype('<i2'), 4).tobytes(),
-    padded(np.round(direction * 127).astype('i1'), 4).tobytes(),
-    padded(np.round(weights * 255).astype('u1'), 16).tobytes(),
-    triangles.astype('<u2').tobytes()
-])
-with open(output, 'wb') as file:
-    file.write(gzip.compress(data, 9, mtime=0))
-print('BODY', len(detail), 'of', len(same), '->', len(points), 'vertices', len(triangles), 'triangles', len(gzip.compress(data, 9)), 'bytes')
+nearest_to = finder(coords)
+
+
+def save(shape, path):
+    shape.calc_loop_triangles()
+    points = read(shape.vertices, 'co', 3)
+    triangles = read(shape.loop_triangles, 'vertices', 3, np.int32)
+    nearest = nearest_to(points)
+    normal = normals[nearest]
+    weights = np.clip(0.5 + distances[nearest] / (2 * SPREAD), 0, 1)
+    assert len(points) < 65536
+    position = np.stack([points[:, 0], points[:, 2] - 0.84, -points[:, 1]], 1) / 0.9
+    direction = np.stack([normal[:, 0], normal[:, 2], -normal[:, 1]], 1)
+    assert np.abs(position).max() <= 1
+    data = gzip.compress(b''.join([
+        np.array([len(points), triangles.size], '<u4').tobytes(),
+        padded(np.round(position * 32767).astype('<i2'), 4).tobytes(),
+        padded(np.round(direction * 127).astype('i1'), 4).tobytes(),
+        padded(np.round(weights * 255).astype('u1'), 16).tobytes(),
+        triangles.astype('<u2').tobytes()
+    ]), 9, mtime=0)
+    with open(path, 'wb') as file:
+        file.write(data)
+    print('BODY', path, len(points), 'vertices', len(triangles), 'triangles', len(data), 'bytes')
+
+
+save(light, output)
+little = bpy.data.objects.new('Small', light)
+scene.collection.objects.link(little)
+shrink = little.modifiers.new('shrink', 'DECIMATE')
+shrink.ratio = SMALL
+shrink.use_collapse_triangulate = True
+save(baked(little), output.replace('.bin', '-small.bin'))

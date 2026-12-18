@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseHash, resolveRoute } from '../src/js/router.js';
-import { bestWeightFor, goalProgress, groupByWeek, reachedExerciseGoals, weekDays, workoutLoad } from '../src/js/stats.js';
+import { bestWeightFor, goalProgress, goalSuggestions, groupByWeek, reachedExerciseGoals, weekDays, workoutLoad } from '../src/js/stats.js';
 import { workoutsCsv } from '../src/js/export.js';
 import { formatSeconds } from '../src/js/timer.js';
 import { translateError } from '../src/js/errors.js';
@@ -71,6 +71,9 @@ describe('stats', () => {
     expect(goalProgress(goal, 2, 9000)).toBe(100);
     expect(goalProgress(goal, 2)).toBe(0);
     expect(goalProgress({ ...goal, completed: true }, 0, 0)).toBe(100);
+    expect(goalSuggestions('weekly_volume', { volume: 6930 })).toEqual([7300, 7650, 8350]);
+    expect(goalSuggestions('weekly_volume', { volume: 100 })).toEqual([150]);
+    expect(goalSuggestions('exercise_weight')).toEqual([]);
   });
 });
 

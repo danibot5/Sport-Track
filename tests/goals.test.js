@@ -48,6 +48,7 @@ describe('цели', () => {
 
   it('не записва цел с празно заглавие и нулева стойност', async () => {
     await renderGoals({ isCurrent });
+    form().elements.goalType.value = 'custom';
     form().elements.targetValue.value = '0';
     submit();
     await flush();
@@ -65,6 +66,40 @@ describe('цели', () => {
     await flush();
     expect(api.createGoal).toHaveBeenCalledWith(expect.objectContaining({ title: 'Повече обем', goalType: 'weekly_volume', targetValue: '4000', unit: 'kg' }));
     expect(api.fetchGoals).toHaveBeenCalledTimes(2);
+  });
+
+  it('сама съставя името на целта и показва обобщение', async () => {
+    await renderGoals({ isCurrent });
+    document.querySelector('[data-suggest="3"]').click();
+    expect(form().querySelector('.goal-preview').textContent).toContain('3 тренировки седмично');
+    submit();
+    await flush();
+    expect(api.createGoal).toHaveBeenCalledWith(expect.objectContaining({ title: '3 тренировки седмично', goalType: 'workouts_per_week', targetValue: '3' }));
+  });
+
+  it('показва само нужните полета и предлага тежест над рекорда', async () => {
+    await renderGoals({ isCurrent });
+    expect(form().querySelector('#goal-exercise-field').hidden).toBe(true);
+    form().querySelector('[value="exercise_weight"]').click();
+    expect(form().querySelector('#goal-exercise-field').hidden).toBe(false);
+    form().elements.exerciseId.value = 'squat';
+    form().elements.exerciseId.dispatchEvent(new Event('input', { bubbles: true }));
+    expect([...form().querySelectorAll('[data-suggest]')].map((chip) => chip.dataset.suggest)).toEqual(['52.5', '55', '60']);
+    form().elements.targetValue.value = '50';
+    submit();
+    await flush();
+    expect(api.createGoal).not.toHaveBeenCalled();
+    expect(form().querySelector('[data-error-for="targetValue"]').textContent).toContain('50 kg');
+    document.querySelector('[data-suggest="55"]').click();
+    expect(form().querySelector('[data-error-for="targetValue"]').textContent).toBe('');
+  });
+
+  it('обяснява какво остава и кога седмичната цел е готова', async () => {
+    api.fetchGoals.mockResolvedValueOnce([goals[0], { ...goals[0], id: 'g6', target_value: 1 }]);
+    await renderGoals({ isCurrent });
+    const [open, ready] = document.querySelectorAll('#goal-list .goal-item');
+    expect(open.textContent).toContain('още 2 до неделя');
+    expect(ready.textContent).toContain('Готово тази седмица');
   });
 
   it('редактира избраната цел по нейния id', async () => {
