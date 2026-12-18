@@ -3,13 +3,13 @@ import { loadSummary, muscleLevel, muscleLoad, weekStreak } from '../algorithm.j
 import { getDisplayName } from '../auth.js';
 import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { bestWeightFor, goalCurrentValue, goalProgress, setCount, weekDays, workoutLoad } from '../stats.js';
+import { setCount, weekDays, workoutLoad } from '../stats.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
 import { countUp, progressRing } from '../graphics.js';
 import { icon } from '../icons.js';
 import { algo } from '../algoInspector.js';
-import { goalTarget } from './goals.js';
+import { goalDue, goalStatus } from './goals.js';
 
 function loadNote({ change, trend, previous }) {
   const arrow = trend === 'up' || trend === 'down' ? icon(trend) : '';
@@ -70,13 +70,7 @@ function renderGoalCard(goal, week, workouts) {
         <div class="card-actions"><a class="btn btn-ghost btn-small" href="#/goals">${t('goals.new')}</a></div>
       </div>`;
   }
-  const best = bestWeightFor(goal, workouts);
-  const progress = goalProgress(goal, week.workouts, week.volume, best);
-  const target = goalTarget(goal);
-  const progressHtml = progress === null
-    ? `<p class="stat-note">${t('dash.target', { value: target })}</p>`
-    : `
-      <p class="stat-note">${t(goal.goal_type === 'exercise_weight' ? 'goals.recordProgress' : 'dash.weekProgress', { done: formatNumber(goalCurrentValue(goal, week.workouts, week.volume, best)), value: target, percent: progress })}</p>`;
+  const { progress, text } = goalStatus(goal, week, workouts);
   return `
     <div class="card">
       <div class="card-head">
@@ -88,8 +82,8 @@ function renderGoalCard(goal, week, workouts) {
         <div>
           <p class="goal-title">${escapeHtml(goal.title)}</p>
           <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
-          ${progressHtml}
-          ${goal.due_date ? `<p class="stat-note">${t('dash.due', { date: formatDate(goal.due_date) })}</p>` : ''}
+          <p class="stat-note">${text}</p>
+          ${goal.due_date ? `<p class="stat-note">${goalDue(goal)}</p>` : ''}
         </div>
       </div>
     </div>`;

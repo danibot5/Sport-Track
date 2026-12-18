@@ -1,9 +1,12 @@
 import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
 import { MUSCLES } from './muscles.js';
 import { restyle, Stage } from './stage3d.js';
+import smallUrl from '../models/body-small.bin?url';
 import modelUrl from '../models/body.bin?url';
 
-const SPINNING = '.auth-aside, .muscle-week, .muscle-filter, .detail-aside, .celebrate-card';
+const SMALL_WIDTH = 100;
+const PULSE_SECONDS = 1.8;
+
 const CHANNELS = ['x', 'y', 'z', 'w'];
 
 const VERTEX = `
@@ -44,8 +47,8 @@ const FRAGMENT = `
     gl_FragColor = vec4(color, 1.0);
   }`;
 
-async function loadGeometry() {
-  const response = await fetch(modelUrl);
+async function loadGeometry(url) {
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Model ${response.status}`);
   }
@@ -84,7 +87,7 @@ function parseColor(text) {
   return parsed.get(text);
 }
 
-const geometry = await loadGeometry();
+const [full, small] = await Promise.all([modelUrl, smallUrl].map(loadGeometry));
 const renderer = new WebGLRenderer({ alpha: true, antialias: true });
 renderer.autoClear = false;
 const material = new ShaderMaterial({
@@ -92,7 +95,7 @@ const material = new ShaderMaterial({
   fragmentShader: FRAGMENT,
   uniforms: { body: { value: new Vector3() }, colors: { value: MUSCLES.map(() => new Vector3()) } }
 });
-const figure = new Mesh(geometry, material);
+const figure = new Mesh(full, material);
 const scene = new Scene();
 scene.add(figure);
 const camera = new PerspectiveCamera(18, 0.5, 1, 20);
@@ -100,30 +103,60 @@ camera.position.z = 6.4;
 camera.updateMatrixWorld();
 const raycaster = new Raycaster();
 const pointer = new Vector2();
-const channels = MUSCLES.map((_, index) => [geometry.getAttribute(`muscle${'ABCD'[index >> 2]}`), index % 4]);
 
-let surface = 0;
+const sheet = { size: 512 * Math.min(devicePixelRatio, 2), x: 0, y: 0, row: 0, copies: [] };
+renderer.setSize(sheet.size, sheet.size, false);
+
+function copySheet() {
+  sheet.copies.splice(0).forEach(({ canvas, x, y }) => {
+    const { width, height } = canvas;
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, width, height);
+    context.drawImage(renderer.domElement, x, sheet.size - y - height, width, height, 0, 0, width, height);
+  });
+  Object.assign(sheet, { x: 0, y: 0, row: 0 });
+}
+
+function placeOnSheet(canvas) {
+  const { width, height } = canvas;
+  if (Math.max(width, height) > sheet.size) {
+    copySheet();
+    sheet.size = Math.max(width, height);
+    renderer.setSize(sheet.size, sheet.size, false);
+  }
+  if (sheet.x + width > sheet.size) {
+    Object.assign(sheet, { x: 0, y: sheet.y + sheet.row, row: 0 });
+  }
+  if (sheet.y + height > sheet.size) {
+    copySheet();
+  }
+  if (!sheet.copies.length) {
+    renderer.clear();
+    queueMicrotask(copySheet);
+  }
+  const spot = { canvas, x: sheet.x, y: sheet.y };
+  sheet.copies.push(spot);
+  sheet.x += width;
+  sheet.row = Math.max(sheet.row, height);
+  return spot;
+}
 
 class MuscleMap extends Stage {
   restYaw = -0.35;
+  autoSpeed = 0.75;
 
   build() {
-    [this.canvas, this.glow] = ['', 'muscle-glow'].map((name) => {
-      const canvas = document.createElement('canvas');
-      canvas.className = name;
-      canvas.setAttribute('aria-hidden', 'true');
-      return canvas;
-    });
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('aria-hidden', 'true');
     this.nodes = MUSCLES.map((name) => this.querySelector(`[data-muscle="${name}"]`));
     this.bodyNode = this.querySelector('.muscle-body');
     this.interactive = this.classList.contains('is-interactive');
-    this.append(this.canvas, this.glow);
+    this.append(this.canvas);
     this.classList.add('is-3d');
   }
 
   connectedCallback() {
     this.poseKey = this.classList.contains('is-interactive') ? this.parentElement.id : '';
-    this.auto = Boolean(this.closest(SPINNING));
     super.connectedCallback();
     if (this.interactive) {
       this.visible = true;
@@ -133,14 +166,23 @@ class MuscleMap extends Stage {
     }
   }
 
+  advance(seconds) {
+    super.advance(seconds);
+    this.stale ||= this.pulsing;
+    if (this.drift) {
+      this.hover(null);
+    }
+  }
+
   resize() {
     const ratio = Math.min(devicePixelRatio, 2);
+    this.geometry = this.clientWidth < SMALL_WIDTH ? small : full;
     const width = Math.round(this.clientWidth * ratio);
     const height = Math.round(this.clientHeight * ratio);
     if (width === this.canvas.width && height === this.canvas.height) {
       return;
     }
-    [this.canvas, this.glow].forEach((canvas) => Object.assign(canvas, { width, height }));
+    Object.assign(this.canvas, { width, height });
     this.stale = true;
   }
 
@@ -155,7 +197,6 @@ class MuscleMap extends Stage {
       this.colors = colors.map(parseColor);
       this.lit = lit.map(parseColor);
       this.pulsing = this.lit.some((color, index) => color !== this.colors[index]);
-      this.classList.toggle('is-pulsing', this.pulsing);
       this.stale = true;
     }
   }
@@ -166,33 +207,20 @@ class MuscleMap extends Stage {
       return;
     }
     this.stale = false;
-    if (Math.max(width, height) > surface) {
-      surface = Math.max(width, height);
-      renderer.setSize(surface, surface, false);
-    }
-    this.paint(this.canvas, this.colors);
-    if (this.pulsing) {
-      this.paint(this.glow, this.lit);
-    }
-  }
-
-  paint(canvas, colors) {
-    const { width, height } = canvas;
-    material.uniforms.body.value.copy(colors[0]);
-    material.uniforms.colors.value.forEach((color, index) => color.copy(colors[index + 1]));
-    renderer.clear();
+    const { x, y } = placeOnSheet(this.canvas);
+    const glow = (1 - Math.cos(performance.now() / 1000 / PULSE_SECONDS * 2 * Math.PI)) / 2;
+    material.uniforms.body.value.copy(this.colors[0]);
+    material.uniforms.colors.value.forEach((color, index) => color.lerpVectors(this.colors[index + 1], this.lit[index + 1], this.pulsing ? glow : 0));
     this.aim(0);
-    renderer.setViewport(0, 0, width / 2, height);
+    renderer.setViewport(x, y, width / 2, height);
     renderer.render(scene, camera);
     this.aim(1);
-    renderer.setViewport(width / 2, 0, width / 2, height);
+    renderer.setViewport(x + width / 2, y, width / 2, height);
     renderer.render(scene, camera);
-    const context = canvas.getContext('2d');
-    context.clearRect(0, 0, width, height);
-    context.drawImage(renderer.domElement, 0, surface - height, width, height, 0, 0, width, height);
   }
 
   aim(side) {
+    figure.geometry = this.geometry;
     camera.aspect = this.canvas.width / 2 / this.canvas.height;
     camera.updateProjectionMatrix();
     figure.rotation.y = this.yaw + side * Math.PI;
@@ -212,8 +240,11 @@ class MuscleMap extends Stage {
     }
     const { a, b, c } = found.face;
     const { x: wa, y: wb, z: wc } = found.barycoord;
-    const weights = channels.map(([attribute, channel]) =>
-      attribute.getComponent(a, channel) * wa + attribute.getComponent(b, channel) * wb + attribute.getComponent(c, channel) * wc);
+    const weights = MUSCLES.map((_, index) => {
+      const attribute = this.geometry.getAttribute(`muscle${'ABCD'[index >> 2]}`);
+      const channel = index % 4;
+      return attribute.getComponent(a, channel) * wa + attribute.getComponent(b, channel) * wb + attribute.getComponent(c, channel) * wc;
+    });
     const best = Math.max(...weights);
     return best >= 0.5 ? this.nodes[weights.indexOf(best)] : null;
   }
