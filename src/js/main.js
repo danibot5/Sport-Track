@@ -161,6 +161,7 @@ async function start() {
   translate();
   initTheme();
   initAlgorithms();
+  import('./figure3d.js').catch((error) => console.warn('3D', error));
   bindErrorHandlers();
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-lang-toggle]')) {

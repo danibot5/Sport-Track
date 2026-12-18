@@ -1195,8 +1195,72 @@ td.numeric,
 /* Muscle map */
 
 .muscle-map {
+  position: relative;
+  display: block;
   flex: none;
-  width: 4.75rem;
+  width: 5.5rem;
+  aspect-ratio: 1;
+}
+
+.muscle-map svg,
+.muscle-map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.muscle-map canvas {
+  display: none;
+  pointer-events: none;
+}
+
+.muscle-map.is-3d {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.muscle-map.is-3d svg {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.muscle-map.is-3d [data-muscle] {
+  animation-duration: 0s !important;
+  transition: none !important;
+}
+
+.muscle-map.is-3d canvas {
+  display: block;
+}
+
+.muscle-map.is-3d .muscle-glow {
+  opacity: 0;
+}
+
+.muscle-map.is-pulsing .muscle-glow {
+  animation: muscle-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes muscle-glow {
+  50% {
+    opacity: 1;
+  }
+}
+
+.muscle-map.is-interactive.is-over-muscle {
+  cursor: pointer;
+}
+
+.muscle-map.is-dragging {
+  cursor: grabbing;
+}
+
+.muscle-map.is-3d:has(:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 .muscle-body {
@@ -1911,8 +1975,9 @@ td a {
   transition: fill 0.15s;
 }
 
-.muscle-map.is-interactive [data-muscle]:hover,
-.muscle-map.is-interactive [data-muscle]:focus-visible {
+.muscle-map.is-interactive [data-muscle]:not(.on):hover,
+.muscle-map.is-interactive [data-muscle]:not(.on).is-hover,
+.muscle-map.is-interactive [data-muscle]:not(.on):focus-visible {
   fill: color-mix(in srgb, var(--muscle-on) 55%, var(--color-border));
 }
 
@@ -2779,7 +2844,7 @@ a.score:hover {
 
   .exercise-item .item-actions {
     width: 100%;
-    padding-left: calc(4.75rem + 0.875rem);
+    padding-left: calc(5.5rem + 0.875rem);
   }
 
   .toast-region {
