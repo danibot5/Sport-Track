@@ -1,7 +1,6 @@
 const DRAG_SPEED = 0.012;
 const CLICK_DISTANCE = 5;
-const AUTO_SPEED = 0.45;
-const AUTO_DELAY = 2000;
+const AUTO_DELAY = 1000;
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -107,7 +106,7 @@ export class Stage extends HTMLElement {
   }
 
   isMoving() {
-    return (this.auto && !calm.matches) || Boolean(this.speed && !this.drag);
+    return !calm.matches || Boolean(this.speed && !this.drag);
   }
 
   advance(seconds) {
@@ -117,15 +116,11 @@ export class Stage extends HTMLElement {
     if (this.speed) {
       this.turn(this.speed);
       this.speed = Math.abs(this.speed) > 0.001 ? this.speed * 0.93 : 0;
-      this.touch();
     }
-    if (!this.auto || calm.matches || performance.now() - this.touched < AUTO_DELAY) {
+    if (calm.matches || performance.now() - this.touched < AUTO_DELAY) {
       return;
     }
-    if (!this.drift) {
-      this.point(null);
-    }
-    this.drift += (AUTO_SPEED - this.drift) * Math.min(1, seconds * 2);
+    this.drift += (this.autoSpeed - this.drift) * Math.min(1, seconds * 2);
     this.turn(this.drift * seconds);
   }
 
