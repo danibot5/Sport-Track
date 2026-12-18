@@ -26,5 +26,11 @@ export default [
   ['Да избягам 5 km без спиране', 'Run 5 km without stopping'],
   ['Демо ученик', 'Demo student'],
   ['Клек с 50 kg', 'Squat 50 kg'],
-  ['тренировки', 'workouts']
+  ['тренировки', 'workouts'],
+  ['Цяло тяло за начинаещи', 'Full body for beginners'],
+  ['Три основни упражнения с лека тежест, 2–3 пъти седмично.', 'Three basic exercises with light weight, 2–3 times a week.'],
+  ['Вкъщи без уреди', 'At home without equipment'],
+  ['Упражнения със собствено тегло, подходящи за малко пространство.', 'Bodyweight exercises that fit in a small space.'],
+  ['Кардио за издръжливост', 'Cardio for endurance'],
+  ['Бягане и скачане на въже с умерено темпо.', 'Running and jump rope at a moderate pace.']
 ];

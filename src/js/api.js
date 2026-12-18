@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient.js';
 import { getUser } from './auth.js';
-import { getLocale, localize } from './i18n.js';
+import { categorySlug, setCategories } from './categories.js';
+import { canonical, getLocale, localize } from './i18n.js';
 
 function unwrap({ data, error }) {
   if (error) {
@@ -36,11 +37,11 @@ export async function fetchExercises() {
   return exercises.sort((a, b) => a.name.localeCompare(b.name, getLocale()));
 }
 
-export async function createExercise({ name, category, usesWeight, muscles = [] }) {
+export async function createExercise({ name, category, usesWeight, muscles = [] }, userId = getUser().id) {
   return unwrap(
     await supabase
       .from('exercises')
-      .insert({ user_id: getUser().id, name: name.trim(), category, uses_weight: usesWeight, muscles })
+      .insert({ user_id: userId, name: canonical(name.trim()), category, uses_weight: usesWeight, muscles })
       .select()
       .single()
   );
@@ -50,9 +51,8 @@ export async function updateExercise(id, { name, category, usesWeight, muscles =
   return unwrap(
     await supabase
       .from('exercises')
-      .update({ name: name.trim(), category, uses_weight: usesWeight, muscles })
+      .update({ name: canonical(name.trim()), category, uses_weight: usesWeight, muscles })
       .eq('id', id)
-      .eq('user_id', getUser().id)
       .select()
       .single()
   );
@@ -140,17 +140,26 @@ export async function deleteWorkout(id) {
   return unwrap(await supabase.from('workouts').delete().eq('id', id));
 }
 
-export async function fetchPlans() {
-  const plans = unwrap(
-    await supabase
-      .from('plans')
-      .select(
-        'id, name, description, created_at, plan_items(id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
-      )
-      .order('created_at')
-  );
+function selectPlans() {
+  return supabase
+    .from('plans')
+    .select(
+      'id, name, description, created_at, plan_items(id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes, exercise:exercises(id, name, uses_weight, muscles))'
+    )
+    .order('created_at');
+}
+
+function sortPlanItems(plans) {
   plans.forEach((plan) => plan.plan_items.sort(byPosition));
   return plans;
+}
+
+export async function fetchPlans() {
+  return sortPlanItems(unwrap(await selectPlans().not('user_id', 'is', null)));
+}
+
+export async function fetchTemplates() {
+  return sortPlanItems(unwrap(await selectPlans().is('user_id', null)));
 }
 
 export async function fetchPlan(id) {
@@ -181,11 +190,11 @@ function planItemRows(planId, items) {
   }));
 }
 
-export async function createPlan({ name, description, items }) {
+export async function createPlan({ name, description, items }, userId = getUser().id) {
   const created = unwrap(
     await supabase
       .from('plans')
-      .insert({ user_id: getUser().id, name: name.trim(), description: textOrNull(description) })
+      .insert({ user_id: userId, name: canonical(name.trim()), description: canonical(textOrNull(description)) })
       .select('id')
       .single()
   );
@@ -201,7 +210,7 @@ export async function createPlan({ name, description, items }) {
 }
 
 export async function updatePlan(id, { name, description, items }, oldItemIds = []) {
-  unwrap(await supabase.from('plans').update({ name: name.trim(), description: textOrNull(description) }).eq('id', id));
+  unwrap(await supabase.from('plans').update({ name: canonical(name.trim()), description: canonical(textOrNull(description)) }).eq('id', id));
   if (items.length > 0) {
     unwrap(await supabase.from('plan_items').insert(planItemRows(id, items)));
   }
@@ -279,4 +288,38 @@ export async function updateProfile(displayName) {
       .select('id, display_name, role')
       .single()
   );
+}
+
+export async function fetchCategories() {
+  const categories = unwrap(await supabase.from('categories').select('id, name_bg, name_en').order('created_at').order('name_bg'));
+  setCategories(categories);
+  return categories;
+}
+
+export async function createCategory({ nameBg, nameEn }) {
+  return unwrap(
+    await supabase.from('categories').insert({ id: categorySlug(nameEn), name_bg: nameBg.trim(), name_en: nameEn.trim() }).select('id').single()
+  );
+}
+
+export async function updateCategory(id, { nameBg, nameEn }) {
+  return unwrap(
+    await supabase.from('categories').update({ name_bg: nameBg.trim(), name_en: nameEn.trim() }).eq('id', id).select('id').single()
+  );
+}
+
+export async function deleteCategory(id) {
+  return unwrap(await supabase.from('categories').delete().eq('id', id));
+}
+
+export async function fetchAdminStats() {
+  return unwrap(await supabase.rpc('admin_stats'));
+}
+
+export async function fetchProfiles() {
+  return unwrap(await supabase.from('profiles').select('id, display_name, role, created_at').order('display_name'));
+}
+
+export async function setUserRole(id, role) {
+  return unwrap(await supabase.rpc('set_user_role', { target_id: id, new_role: role }));
 }

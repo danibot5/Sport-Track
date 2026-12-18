@@ -14,6 +14,37 @@ insert into public.exercises (user_id, name, category, uses_weight, muscles) val
   (null, 'Разтягане на задно бедро', 'flexibility', false, '{hamstrings}')
 on conflict (lower(name)) where user_id is null do update set muscles = excluded.muscles;
 
+update public.profiles set role = 'admin'
+where id in (select id from auth.users where email = 'admin@sporttrack.test');
+
+with template (name, description) as (
+  values
+    ('Цяло тяло за начинаещи', 'Три основни упражнения с лека тежест, 2–3 пъти седмично.'),
+    ('Вкъщи без уреди', 'Упражнения със собствено тегло, подходящи за малко пространство.'),
+    ('Кардио за издръжливост', 'Бягане и скачане на въже с умерено темпо.')
+)
+insert into public.plans (user_id, name, description)
+select null, name, description from template
+where not exists (select 1 from public.plans p where p.user_id is null and p.name = template.name);
+
+with item (template, exercise, position, sets, reps, weight, minutes) as (
+  values
+    ('Цяло тяло за начинаещи', 'Клек с щанга', 1, 3, 10, 20, null::integer),
+    ('Цяло тяло за начинаещи', 'Лежанка', 2, 3, 10, 20, null),
+    ('Цяло тяло за начинаещи', 'Гребане с щанга', 3, 3, 10, 20, null),
+    ('Вкъщи без уреди', 'Лицеви опори', 1, 3, 10, null, null),
+    ('Вкъщи без уреди', 'Планк', 2, 3, null, null, 1),
+    ('Вкъщи без уреди', 'Разтягане на задно бедро', 3, 2, null, null, 2),
+    ('Кардио за издръжливост', 'Бягане', 1, 1, null, null, 20),
+    ('Кардио за издръжливост', 'Въже за скачане', 2, 3, null, null, 3)
+)
+insert into public.plan_items (plan_id, exercise_id, position, target_sets, target_reps, target_weight_kg, target_duration_minutes)
+select p.id, e.id, item.position, item.sets, item.reps, item.weight, item.minutes
+from item
+join public.plans p on p.user_id is null and p.name = item.template
+join public.exercises e on e.user_id is null and e.name = item.exercise
+where not exists (select 1 from public.plan_items existing where existing.plan_id = p.id and existing.position = item.position);
+
 do $$
 declare
   demo_email text := 'demo@sporttrack.test';

@@ -1,6 +1,5 @@
 import { getLocale } from './i18n.js';
 
-export const CATEGORIES = ['strength', 'cardio', 'flexibility', 'other'];
 export const GOAL_TYPES = ['workouts_per_week', 'weekly_volume', 'exercise_weight', 'custom'];
 
 export function parseIsoDate(value) {
