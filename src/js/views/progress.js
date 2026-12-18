@@ -100,7 +100,8 @@ export async function renderProgress({ isCurrent }) {
 
       <div class="card"${algo('weeklyLoad')}>
         <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
-        <div class="chart-box"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
+        <p class="stat-note">${t('progress.chartHint')}</p>
+        <div class="chart-box chart-box-3d"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
       </div>
 
       <div class="grid grid-two progress-grid">
@@ -133,10 +134,12 @@ export async function renderProgress({ isCurrent }) {
     </section>
   `);
 
-  const { drawChart } = await import('../charts.js');
+  const draw = await import('../chart3d.js')
+    .then((module) => module.drawBars)
+    .catch(() => import('../charts.js').then((module) => module.drawChart));
   const canvas = main.querySelector('#volume-chart');
   if (canvas?.isConnected) {
-    drawChart(canvas, {
+    draw(canvas, {
       type: 'bar',
       labels: weeks.map((week) => formatShortDate(week.weekStart)),
       values: weeks.map((week) => week.volume),

@@ -7,11 +7,13 @@ import { bestWeightFor, goalCurrentValue, goalProgress, setCount, weekDays, work
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
 import { countUp, progressRing } from '../graphics.js';
+import { icon } from '../icons.js';
 import { algo } from '../algoInspector.js';
 import { goalTarget } from './goals.js';
 
 function loadNote({ change, trend, previous }) {
-  return t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(previous.volume) });
+  const arrow = trend === 'up' || trend === 'down' ? icon(trend) : '';
+  return arrow + t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(previous.volume) });
 }
 
 function renderDay(day) {

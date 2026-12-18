@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 
 let count = 0;
@@ -8,7 +9,7 @@ export function progressRing(percent, label, size = 64, attrs = '') {
   const radius = 26;
   const length = 2 * Math.PI * radius;
   const value = percent === null ? 0 : Math.max(0, Math.min(100, percent));
-  const center = percent === null ? '—' : value === 100 ? '✓' : `${value}%`;
+  const center = percent === null ? '—' : value === 100 ? icon('check') : `${value}%`;
   const role = percent === null
     ? 'aria-hidden="true"'
     : `role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}" aria-label="${label}"`;

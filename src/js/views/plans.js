@@ -4,6 +4,7 @@ import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
 import { formatDate, formatNumber } from '../format.js';
 import { t, tn } from '../i18n.js';
+import { icon } from '../icons.js';
 import { muscleCard, muscleFigure, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
@@ -157,7 +158,7 @@ async function renderPlanDetail(id, isCurrent) {
   if (!plan) {
     setView(`
       <section>
-        <a class="back-link" href="#/plans">${t('common.back')}</a>
+        <a class="back-link" href="#/plans">${icon('back')}${t('common.back')}</a>
         ${renderEmpty(t('plans.notFound'))}
       </section>`);
     return;
@@ -167,7 +168,7 @@ async function renderPlanDetail(id, isCurrent) {
 
   setView(`
     <section>
-      <a class="back-link" href="#/plans">${t('plans.back')}</a>
+      <a class="back-link" href="#/plans">${icon('back')}${t('plans.back')}</a>
       <div class="page-head">
         <div>
           <h1>${escapeHtml(plan.name)}</h1>
@@ -238,7 +239,7 @@ function itemRow(item, exercises) {
       ${numberField({ field: 'targetReps', label: t('wo.reps'), value: item.targetReps, min: '1' })}
       ${numberField({ field: 'targetWeightKg', label: t('wo.weight'), value: item.targetWeightKg, step: '0.25' })}
       ${numberField({ field: 'targetDurationMinutes', label: t('wo.minutes'), value: item.targetDurationMinutes, min: '1' })}
-      <button class="btn btn-ghost btn-small row-remove" type="button" data-remove-row>✕</button>
+      <button class="btn btn-ghost btn-small row-remove" type="button" data-remove-row>${icon('close')}</button>
       <p class="field-error row-error" data-row-error></p>
     </div>`;
 }
@@ -272,7 +273,7 @@ async function renderPlanForm(planId, isCurrent, shared) {
   if (planId && !plan) {
     setView(`
       <section>
-        <a class="back-link" href="#/${base}">${t('common.back')}</a>
+        <a class="back-link" href="#/${base}">${icon('back')}${t('common.back')}</a>
         ${renderEmpty(t('plans.notFound'))}
       </section>
     `);
@@ -291,7 +292,7 @@ async function renderPlanForm(planId, isCurrent, shared) {
 
   const main = setView(`
     <section>
-      <a class="back-link" href="#/${base}">${t('common.back')}</a>
+      <a class="back-link" href="#/${base}">${icon('back')}${t('common.back')}</a>
       <div class="page-head">
         <div>
           <h1>${shared ? t(plan ? 'admin.editTemplate' : 'admin.newTemplate') : t(plan ? 'plans.edit' : 'plans.new')}</h1>

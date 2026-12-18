@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { t } from './i18n.js';
 
 const STORAGE_KEY = 'sporttrack-theme';
@@ -42,19 +43,19 @@ export function toggleTheme() {
 
 function toggleContent(theme) {
   return theme === 'dark'
-    ? { icon: '☀', label: t('theme.toLight') }
-    : { icon: '☾', label: t('theme.toDark') };
+    ? { image: icon('sun'), label: t('theme.toLight') }
+    : { image: icon('moon'), label: t('theme.toDark') };
 }
 
 export function themeToggle() {
-  const { icon, label } = toggleContent(getTheme());
-  return `<button class="btn btn-ghost btn-small theme-toggle" type="button" data-theme-toggle aria-label="${label}" title="${label}">${icon}</button>`;
+  const { image, label } = toggleContent(getTheme());
+  return `<button class="btn btn-ghost btn-small theme-toggle" type="button" data-theme-toggle aria-label="${label}" title="${label}">${image}</button>`;
 }
 
 export function updateThemeToggles() {
-  const { icon, label } = toggleContent(getTheme());
+  const { image, label } = toggleContent(getTheme());
   document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-    button.textContent = icon;
+    button.innerHTML = image;
     button.setAttribute('aria-label', label);
     button.setAttribute('title', label);
   });
