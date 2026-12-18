@@ -1,3 +1,4 @@
+import { handOff, skeleton } from './handoff.js';
 import { t } from './i18n.js';
 import { logo } from './logo.js';
 import { muscleFigure } from './muscles.js';
@@ -14,7 +15,12 @@ export function escapeHtml(value) {
 
 export function setView(html) {
   const main = document.getElementById('main');
-  main.innerHTML = html;
+  const waiting = main.querySelector('.skeleton:not(.is-leaving)');
+  if (waiting) {
+    handOff(main, waiting, html);
+  } else {
+    main.innerHTML = html;
+  }
   return main;
 }
 
@@ -36,8 +42,9 @@ export function authAside() {
     </div>`;
 }
 
-export function showLoading() {
-  setView(`<div class="loader" role="status">${t('common.loading')}</div>`);
+export function showLoading(route) {
+  document.getElementById('main').innerHTML = skeleton(route);
+  window.scrollTo(0, 0);
 }
 
 export function showToast(message, type = 'info') {
