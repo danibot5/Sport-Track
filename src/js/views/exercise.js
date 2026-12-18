@@ -3,6 +3,7 @@ import { exerciseSessions, nextStep, personalRecords } from '../algorithm.js';
 import { categoryName } from '../categories.js';
 import { formatDate, formatNumber, formatShortDate } from '../format.js';
 import { t, tn } from '../i18n.js';
+import { icon } from '../icons.js';
 import { muscleCard } from '../muscles.js';
 import { nextStepText, recordValue, setsSummary } from '../stats.js';
 import { escapeHtml, renderEmpty, setView } from '../ui.js';
@@ -61,7 +62,7 @@ export async function renderExerciseDetail(id, isCurrent) {
   if (!exercise) {
     setView(`
       <section>
-        <a class="back-link" href="#/exercises">${t('ex.back')}</a>
+        <a class="back-link" href="#/exercises">${icon('back')}${t('ex.back')}</a>
         ${renderEmpty(t('ex.notFound'))}
       </section>`);
     return;
@@ -78,7 +79,7 @@ export async function renderExerciseDetail(id, isCurrent) {
 
   const main = setView(`
     <section>
-      <a class="back-link" href="#/exercises">${t('ex.back')}</a>
+      <a class="back-link" href="#/exercises">${icon('back')}${t('ex.back')}</a>
       <div class="page-head">
         <div>
           <h1>${escapeHtml(exercise.name)}</h1>

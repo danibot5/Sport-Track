@@ -8,8 +8,8 @@
 | Vite | dev сървър и build | MIT | https://vite.dev |
 | Vitest | автоматизирани тестове | MIT | https://vitest.dev |
 | jsdom | тестове на екраните без браузър | MIT | https://github.com/jsdom/jsdom |
-| three.js 0.187.0 | 3D фигурата с мускулите | MIT | https://threejs.org |
-| Chart.js 4.6.2 | графики в „Прогрес“ и на страницата на упражнение | MIT | https://www.chartjs.org |
+| three.js 0.187.0 | 3D фигурата с мускулите и 3D графиката в „Прогрес“ | MIT | https://threejs.org |
+| Chart.js 4.6.2 | графики на страницата на упражнение и в профила; в „Прогрес“ – само ако браузърът не поддържа 3D | MIT | https://www.chartjs.org |
 
 Само за подготовка на документите, не са част от приложението: marked (MIT), mermaid (MIT) и Paged.js (MIT) за PDF файловете; PptxGenJS (MIT) и qrcode (MIT) за презентацията; Playwright (Apache-2.0) и PGlite (Apache-2.0) за тестовете в браузър и на базата.
 

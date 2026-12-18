@@ -4,6 +4,7 @@ import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
 import { addDays, formatDate, formatNumber, formatWeekRange, formatWeekday, parseIsoDate, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
+import { icon } from '../icons.js';
 import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
 import { groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
@@ -105,7 +106,7 @@ async function renderWorkoutList(isCurrent) {
 function notFound(message) {
   setView(`
     <section>
-      <a class="back-link" href="#/workouts">${t('wo.back')}</a>
+      <a class="back-link" href="#/workouts">${icon('back')}${t('wo.back')}</a>
       ${renderEmpty(message)}
     </section>
   `);
@@ -128,7 +129,7 @@ async function renderWorkoutDetail(id, isCurrent) {
 
   const main = setView(`
     <section>
-      <a class="back-link" href="#/workouts">${t('wo.back')}</a>
+      <a class="back-link" href="#/workouts">${icon('back')}${t('wo.back')}</a>
       <div class="page-head">
         <div>
           <h1>${escapeHtml(workout.title)}</h1>
@@ -223,7 +224,7 @@ function setRow(set, exercises) {
       ${numberField({ field: 'repetitions', label: t('wo.reps'), value: set.repetitions })}
       ${numberField({ field: 'weightKg', label: t('wo.weight'), value: set.weightKg, step: '0.25' })}
       ${numberField({ field: 'durationMinutes', label: t('wo.minutes'), value: set.durationMinutes })}
-      <button class="btn btn-ghost btn-small row-remove" type="button" data-remove-row>✕</button>
+      <button class="btn btn-ghost btn-small row-remove" type="button" data-remove-row>${icon('close')}</button>
       <p class="field-error row-error" data-row-error></p>
     </div>`;
 }
@@ -309,7 +310,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
 
   const main = setView(`
     <section>
-      <a class="back-link" href="${backHref}">${t('common.back')}</a>
+      <a class="back-link" href="${backHref}">${icon('back')}${t('common.back')}</a>
       <div class="page-head">
         <div>
           <h1>${heading}</h1>

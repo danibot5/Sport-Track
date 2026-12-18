@@ -1,10 +1,9 @@
-import { BufferAttribute, BufferGeometry, MathUtils, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
 import { MUSCLES } from './muscles.js';
+import { restyle, Stage } from './stage3d.js';
 import modelUrl from '../models/body.bin?url';
 
-const REST_YAW = -0.35;
-const DRAG_SPEED = 0.012;
-const CLICK_DISTANCE = 5;
+const SPINNING = '.auth-aside, .muscle-week, .muscle-filter, .detail-aside, .celebrate-card';
 const CHANNELS = ['x', 'y', 'z', 'w'];
 
 const VERTEX = `
@@ -103,84 +102,35 @@ const raycaster = new Raycaster();
 const pointer = new Vector2();
 const channels = MUSCLES.map((_, index) => [geometry.getAttribute(`muscle${'ABCD'[index >> 2]}`), index % 4]);
 
-const maps = new Set();
-const savedYaw = new Map();
-let frame = 0;
-let restyled = false;
 let surface = 0;
 
-const visibility = new IntersectionObserver((entries) => {
-  entries.forEach(({ target, isIntersecting }) => {
-    target.visible = isIntersecting;
-  });
-  restyle();
-}, { rootMargin: '200px' });
-const sizes = new ResizeObserver((entries) => {
-  entries.forEach(({ target }) => target.resize());
-  wake();
-});
+class MuscleMap extends Stage {
+  restYaw = -0.35;
 
-function wake() {
-  frame ||= requestAnimationFrame(tick);
-}
-
-function restyle() {
-  restyled = true;
-  wake();
-}
-
-function tick() {
-  frame = 0;
-  const shown = [...maps].filter((map) => map.visible);
-  if (restyled) {
-    restyled = false;
-    shown.forEach((map) => map.readColors());
-  }
-  shown.forEach((map) => map.draw());
-  if (shown.some((map) => map.speed && !map.drag)) {
-    wake();
-  }
-}
-
-class MuscleMap extends HTMLElement {
-  connectedCallback() {
-    if (!this.canvas) {
-      [this.canvas, this.glow] = ['', 'muscle-glow'].map((name) => {
-        const canvas = document.createElement('canvas');
-        canvas.className = name;
-        canvas.setAttribute('aria-hidden', 'true');
-        return canvas;
-      });
-      this.nodes = MUSCLES.map((name) => this.querySelector(`[data-muscle="${name}"]`));
-      this.bodyNode = this.querySelector('.muscle-body');
-      this.interactive = this.classList.contains('is-interactive');
-      this.addEventListener('pointerdown', this.startDrag);
-      this.addEventListener('pointermove', this.move);
-      this.addEventListener('pointerup', this.endDrag);
-      this.addEventListener('pointercancel', this.endDrag);
-      this.addEventListener('pointerleave', () => this.hover(null));
-      this.addEventListener('keydown', this.turnByKey);
-    }
+  build() {
+    [this.canvas, this.glow] = ['', 'muscle-glow'].map((name) => {
+      const canvas = document.createElement('canvas');
+      canvas.className = name;
+      canvas.setAttribute('aria-hidden', 'true');
+      return canvas;
+    });
+    this.nodes = MUSCLES.map((name) => this.querySelector(`[data-muscle="${name}"]`));
+    this.bodyNode = this.querySelector('.muscle-body');
+    this.interactive = this.classList.contains('is-interactive');
     this.append(this.canvas, this.glow);
     this.classList.add('is-3d');
-    this.yawKey = this.interactive ? this.parentElement.id : '';
-    this.yaw = savedYaw.get(this.yawKey) ?? REST_YAW;
-    this.speed = 0;
-    this.visible = this.interactive;
-    maps.add(this);
-    visibility.observe(this);
-    sizes.observe(this);
+  }
+
+  connectedCallback() {
+    this.poseKey = this.classList.contains('is-interactive') ? this.parentElement.id : '';
+    this.auto = Boolean(this.closest(SPINNING));
+    super.connectedCallback();
     if (this.interactive) {
+      this.visible = true;
       this.resize();
       this.readColors();
       this.draw();
     }
-  }
-
-  disconnectedCallback() {
-    maps.delete(this);
-    visibility.unobserve(this);
-    sizes.unobserve(this);
   }
 
   resize() {
@@ -210,20 +160,7 @@ class MuscleMap extends HTMLElement {
     }
   }
 
-  turn(angle) {
-    this.yaw += angle;
-    this.stale = true;
-    wake();
-    if (this.yawKey) {
-      savedYaw.set(this.yawKey, this.yaw);
-    }
-  }
-
   draw() {
-    if (!this.drag && this.speed) {
-      this.turn(this.speed);
-      this.speed = Math.abs(this.speed) > 0.001 ? this.speed * 0.93 : 0;
-    }
     const { width, height } = this.canvas;
     if (!this.stale || !this.colors || !width || !height) {
       return;
@@ -281,8 +218,18 @@ class MuscleMap extends HTMLElement {
     return best >= 0.5 ? this.nodes[weights.indexOf(best)] : null;
   }
 
+  point(event) {
+    this.hover(event && this.pick(event));
+  }
+
+  press(event) {
+    if (this.interactive) {
+      this.pick(event)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  }
+
   hover(node) {
-    if (node === this.hovered) {
+    if (node === (this.hovered ?? null)) {
       return;
     }
     this.hovered?.classList.remove('is-hover');
@@ -292,63 +239,14 @@ class MuscleMap extends HTMLElement {
     this.classList.toggle('is-over-muscle', Boolean(node));
     (node ?? this).dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
   }
-
-  startDrag(event) {
-    if (event.button !== 0) {
-      return;
-    }
-    this.drag = { x: event.clientX, start: event.clientX, turned: false };
-    this.speed = 0;
-  }
-
-  move(event) {
-    if (!this.drag) {
-      if (event.pointerType === 'mouse') {
-        this.hover(this.pick(event));
-      }
-      return;
-    }
-    if (!this.drag.turned && Math.abs(event.clientX - this.drag.start) < CLICK_DISTANCE) {
-      return;
-    }
-    if (!this.drag.turned) {
-      this.drag.turned = true;
-      this.setPointerCapture(event.pointerId);
-      this.classList.add('is-dragging');
-      this.hover(null);
-    }
-    const angle = (event.clientX - this.drag.x) * DRAG_SPEED;
-    this.drag.x = event.clientX;
-    this.speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MathUtils.clamp(angle, -0.2, 0.2);
-    this.turn(angle);
-  }
-
-  endDrag(event) {
-    const { drag } = this;
-    this.drag = null;
-    this.classList.remove('is-dragging');
-    if (drag && !drag.turned && event.type === 'pointerup' && this.interactive) {
-      this.pick(event)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    }
-  }
-
-  turnByKey(event) {
-    const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (direction) {
-      event.preventDefault();
-      this.turn(direction * 0.3);
-    }
-  }
 }
 
 ['pointerover', 'focusin', 'focusout', 'change', 'click', 'reset'].forEach((type) => document.addEventListener(type, restyle));
-new MutationObserver(restyle).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 
 renderer.domElement.addEventListener('webglcontextlost', () => {
-  maps.forEach((map) => {
+  document.querySelectorAll('muscle-map').forEach((map) => {
     map.classList.remove('is-3d');
-    map.visible = false;
-    visibility.unobserve(map);
+    map.retire();
   });
 });
 
