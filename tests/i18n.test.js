@@ -35,7 +35,7 @@ function usedKeys() {
   ['overview', 'exercises', 'categories', 'templates', 'users'].forEach((tab) => keys.add(`admin.tab.${tab}`));
   ['user', 'admin'].forEach((role) => keys.add(`role.${role}`));
   MUSCLES.forEach((muscle) => keys.add(`muscle.${muscle}`));
-  ['workouts_per_week', 'weekly_volume', 'custom'].forEach((type) => keys.add(`goalType.${type}`));
+  ['workouts_per_week', 'weekly_volume', 'exercise_weight', 'custom'].forEach((type) => ['goalType', 'goals.kind', 'goals.example', 'goals.ask', 'goals.track'].forEach((group) => keys.add(`${group}.${type}`)));
   ['up', 'down', 'same', 'none'].forEach((trend) => keys.add(`load.${trend}`));
   ['all', 'active', 'completed'].forEach((filter) => keys.add(`goals.filter.${filter}`));
   ['up', 'down', 'same'].forEach((direction) => keys.add(`spark.${direction}`));

@@ -1,15 +1,17 @@
 import { createGoal, deleteGoal, fetchExercises, fetchGoals, fetchWorkouts, setGoalCompleted, updateGoal } from '../api.js';
 import { loadSummary } from '../algorithm.js';
 import { translateError } from '../errors.js';
-import { formatDate, formatNumber, GOAL_TYPES } from '../format.js';
-import { t } from '../i18n.js';
-import { bestWeightFor, goalCurrentValue, goalProgress } from '../stats.js';
+import { formatDate, formatNumber, toIsoDate } from '../format.js';
+import { t, tn } from '../i18n.js';
+import { icon } from '../icons.js';
+import { bestWeightFor, goalCurrentValue, goalProgress, goalSuggestions } from '../stats.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { progressRing } from '../graphics.js';
 import { algo } from '../algoInspector.js';
 import { validateGoal } from '../validation.js';
 
 const FILTERS = ['all', 'active', 'completed'];
+const KINDS = { workouts_per_week: 'calendar', exercise_weight: 'dumbbell', weekly_volume: 'stack', custom: 'flag' };
 
 let filter = 'all';
 let editingId = null;
@@ -34,6 +36,47 @@ export function goalTarget(goal) {
   return `${formatNumber(goal.target_value)} ${escapeHtml(goalUnit(goal))}`;
 }
 
+function isWeekly(goal) {
+  return goal.goal_type === 'workouts_per_week' || goal.goal_type === 'weekly_volume';
+}
+
+export function goalStatus(goal, week, workouts) {
+  const best = bestWeightFor(goal, workouts);
+  const current = goalCurrentValue(goal, week.workouts, week.volume, best);
+  const progress = goalProgress(goal, week.workouts, week.volume, best);
+  if (goal.completed) {
+    return { progress, reached: false, text: '' };
+  }
+  if (current === null) {
+    return { progress, reached: false, text: t('goals.track.custom') };
+  }
+  const left = Math.round((Number(goal.target_value) - current) * 100) / 100;
+  const reached = left <= 0;
+  const values = { done: formatNumber(current), value: goalTarget(goal), left: formatNumber(left) };
+  if (isWeekly(goal)) {
+    return { progress, reached, text: reached ? t('goals.weekDone', values) : t('goals.weekLeft', values) };
+  }
+  if (reached) {
+    return { progress, reached, text: t('goals.recordDone', values) };
+  }
+  return { progress, reached, text: best > 0 ? t('goals.recordLeft', values) : t('goals.recordNone', values) };
+}
+
+export function goalDue(goal) {
+  const late = !goal.completed && goal.due_date < toIsoDate(new Date());
+  return late ? t('goals.overdue', { date: formatDate(goal.due_date) }) : t('dash.due', { date: formatDate(goal.due_date) });
+}
+
+function autoTitle(type, value, exerciseName = '') {
+  if (type === 'workouts_per_week') {
+    return t('goals.auto.workouts', { workouts: tn('plural.workouts', Number(value)) });
+  }
+  if (type === 'weekly_volume') {
+    return t('goals.auto.volume', { n: formatNumber(value) });
+  }
+  return type === 'exercise_weight' ? t('goals.auto.weight', { exercise: exerciseName, n: formatNumber(value) }).slice(0, 80) : '';
+}
+
 function applyFilter(goals) {
   if (filter === 'active') {
     return goals.filter((goal) => !goal.completed);
@@ -45,30 +88,32 @@ function applyFilter(goals) {
 }
 
 function renderGoal(goal, { week, workouts, exercises }) {
-  const best = bestWeightFor(goal, workouts);
-  const progress = goalProgress(goal, week.workouts, week.volume, best);
-  const current = goalCurrentValue(goal, week.workouts, week.volume, best);
+  const status = goalStatus(goal, week, workouts);
   const exercise = exercises.find((item) => item.id === goal.exercise_id);
-  const meta = [exercise ? exercise.name : t(`goalType.${goal.goal_type}`), t('dash.target', { value: goalTarget(goal) })];
-  if (goal.due_date) {
-    meta.push(t('dash.due', { date: formatDate(goal.due_date) }));
+  const meta = [exercise ? escapeHtml(exercise.name) : t(`goalType.${goal.goal_type}`)];
+  if (goal.completed || goal.goal_type === 'custom') {
+    meta.push(t('dash.target', { value: goalTarget(goal) }));
   }
+  if (goal.due_date) {
+    meta.push(goalDue(goal));
+  }
+  const readyThisWeek = status.reached && isWeekly(goal);
+  const badge = goal.completed || readyThisWeek ? 'success' : 'primary';
+  const badgeText = goal.completed ? t('goals.completed') : readyThisWeek ? t('goals.weekBadge') : t('goals.active');
+  const toggleText = goal.completed ? t('goals.reopen') : isWeekly(goal) ? t('goals.finish') : t('goals.complete');
+  const prominent = !goal.completed && (goal.goal_type === 'custom' || (status.reached && !readyThisWeek));
   return `
     <li class="list-item goal-item">
-      ${progressRing(progress, t('dash.goalProgress'), 64, algo('goalProgress'))}
+      ${progressRing(status.progress, t('dash.goalProgress'), 64, algo('goalProgress'))}
       <div class="list-item-main">
         <div class="goal-head">
           <p class="list-item-title">${escapeHtml(goal.title)}</p>
-          ${goal.completed
-            ? `<span class="badge badge-success">${t('goals.completed')}</span>`
-            : `<span class="badge badge-primary">${t('goals.active')}</span>`}
+          <span class="badge badge-${badge}">${badgeText}</span>
         </div>
         <p class="list-item-meta">${meta.join(' · ')}</p>
-
-        ${goal.completed || current === null ? '' : `
-          <p class="stat-note">${t(goal.goal_type === 'exercise_weight' ? 'goals.recordProgress' : 'dash.weekProgress', { done: formatNumber(current), value: goalTarget(goal), percent: progress })}</p>`}
+        ${status.text ? `<p class="stat-note">${status.text}</p>` : ''}
         <div class="item-actions">
-          <button class="btn btn-small" type="button" data-toggle="${goal.id}">${goal.completed ? t('goals.reopen') : t('goals.complete')}</button>
+          <button class="btn${prominent ? '' : ' btn-ghost'} btn-small" type="button" data-toggle="${goal.id}">${toggleText}</button>
           <button class="btn btn-ghost btn-small" type="button" data-edit="${goal.id}">${t('common.edit')}</button>
           <button class="btn btn-danger btn-small" type="button" data-delete="${goal.id}">${t('common.delete')}</button>
         </div>
@@ -81,7 +126,7 @@ export async function renderGoals({ isCurrent }) {
   if (!isCurrent()) {
     return;
   }
-  const week = loadSummary(workouts).current;
+  const { current: week, previous } = loadSummary(workouts);
   const context = { week, workouts, exercises };
 
   const main = setView(`
@@ -99,42 +144,46 @@ export async function renderGoals({ isCurrent }) {
           <div class="card-head"><h2 id="goal-form-title">${t('goals.new')}</h2></div>
           <form class="form" id="goal-form" novalidate>
             <div class="alert" role="alert"></div>
-            <div class="field">
-              <label for="goal-title">${t('goals.title')}</label>
-              <input id="goal-title" name="title" type="text" maxlength="80" required>
+            <fieldset class="goal-kinds">
+              <legend>${t('goals.kindQuestion')}</legend>
+              ${Object.entries(KINDS).map(([type, image], index) => `
+                <label class="goal-kind">
+                  <input type="radio" name="goalType" value="${type}"${index === 0 ? ' checked' : ''}>
+                  ${icon(image)}
+                  <span><strong>${t(`goals.kind.${type}`)}</strong><small>${t(`goals.example.${type}`)}</small></span>
+                </label>`).join('')}
+            </fieldset>
+            <div class="field" id="goal-title-field">
+              <label for="goal-title"></label>
+              <input id="goal-title" name="title" type="text" maxlength="80">
               <p class="field-error" data-error-for="title"></p>
             </div>
-            <div class="field">
-              <label for="goal-type">${t('goals.type')}</label>
-              <select id="goal-type" name="goalType" aria-describedby="goal-type-hint">
-                ${GOAL_TYPES.map((type) => `<option value="${type}">${t(`goalType.${type}`)}</option>`).join('')}
-              </select>
-              <p class="field-hint" id="goal-type-hint">${t('goals.typeHint')}</p>
-              <p class="field-error" data-error-for="goalType"></p>
-            </div>
-            <div class="field goal-exercise-field">
-              <label for="goal-exercise">${t('wo.exercise')}</label>
+            <div class="field" id="goal-exercise-field">
+              <label for="goal-exercise">${t('goals.askExercise')}</label>
               <select id="goal-exercise" name="exerciseId">
                 <option value="">${t('goals.chooseExercise')}</option>
-                ${exercises.map((exercise) => `<option value="${exercise.id}">${escapeHtml(exercise.name)}</option>`).join('')}
+                ${exercises.filter((exercise) => exercise.uses_weight !== false || goals.some((goal) => goal.exercise_id === exercise.id)).map((exercise) => `<option value="${exercise.id}">${escapeHtml(exercise.name)}</option>`).join('')}
               </select>
               <p class="field-error" data-error-for="exerciseId"></p>
             </div>
-            <div class="field">
-              <label for="goal-target">${t('goals.targetValue')}</label>
-              <input id="goal-target" name="targetValue" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+            <div class="field" id="goal-target-field">
+              <label for="goal-target"></label>
+              <div class="goal-amount">
+                <input id="goal-target" name="targetValue" type="number" inputmode="decimal" min="0" step="any" aria-describedby="goal-help">
+                <span id="goal-unit-text"></span>
+                <input name="unit" type="text" maxlength="20" aria-label="${t('goals.unit')}" placeholder="km">
+              </div>
+              <div class="goal-suggestions" role="group" aria-label="${t('goals.suggestions')}"></div>
+              <p class="field-hint" id="goal-help"></p>
               <p class="field-error" data-error-for="targetValue"></p>
-            </div>
-            <div class="field goal-unit-field">
-              <label for="goal-unit">${t('goals.unit')}</label>
-              <input id="goal-unit" name="unit" type="text" maxlength="20">
               <p class="field-error" data-error-for="unit"></p>
             </div>
-            <div class="field">
+            <div class="field" id="goal-due-field">
               <label for="goal-due">${t('goals.dueDate')}</label>
               <input id="goal-due" name="dueDate" type="date">
               <p class="field-error" data-error-for="dueDate"></p>
             </div>
+            <div class="goal-preview" aria-live="polite"></div>
             <div class="form-actions">
               <button class="btn" type="submit">${t('goals.add')}</button>
               <button class="btn btn-ghost" type="button" data-cancel-edit>${t('common.cancel')}</button>
@@ -165,6 +214,68 @@ export async function renderGoals({ isCurrent }) {
   const formCard = main.querySelector('#goal-form-card');
   const openButton = main.querySelector('[data-open-form]');
 
+  const part = (name) => form.querySelector(`#goal-${name}`);
+
+  function readForm() {
+    const goalType = form.elements.goalType.value;
+    const exercise = exercises.find((item) => item.id === form.elements.exerciseId.value);
+    const targetValue = form.elements.targetValue.value;
+    const record = goalType === 'exercise_weight' && exercise ? bestWeightFor({ goal_type: goalType, exercise_id: exercise.id }, workouts) : 0;
+    const suggested = Number(targetValue) > 0 && (goalType !== 'exercise_weight' || exercise) ? autoTitle(goalType, targetValue, exercise?.name) : '';
+    return { goalType, exercise, targetValue, record, suggested };
+  }
+
+  function updatePreview() {
+    const { goalType, suggested } = readForm();
+    const title = goalType === 'custom' ? form.elements.title.value.trim() : suggested;
+    const due = form.elements.dueDate.value;
+    if (goalType !== 'custom') {
+      form.elements.title.placeholder = suggested;
+    }
+    form.querySelector('.goal-preview').innerHTML = title
+      ? `<p>${t('goals.preview')} <strong>${escapeHtml(title)}</strong>${due ? `, ${t('goals.until', { date: formatDate(due) })}` : ''}</p><p class="stat-note">${t(`goals.track.${goalType}`)}</p>`
+      : '';
+  }
+
+  function helpText({ goalType, exercise, record }) {
+    if (goalType === 'workouts_per_week') {
+      return t('goals.help.workouts', { last: previous.workouts });
+    }
+    if (goalType === 'weekly_volume') {
+      return t('goals.help.volume', { last: formatNumber(previous.volume) });
+    }
+    if (goalType === 'custom') {
+      return t('goals.help.custom');
+    }
+    if (!exercise) {
+      return t('goals.help.pickExercise');
+    }
+    return record > 0 ? t('goals.help.record', { record: formatNumber(record) }) : t('goals.help.noRecord');
+  }
+
+  function updateFields() {
+    const state = readForm();
+    const { goalType, record } = state;
+    const custom = goalType === 'custom';
+    const workoutGoal = goalType === 'workouts_per_week';
+    part('title-field').querySelector('label').textContent = custom ? t('goals.askTitle') : t('goals.titleOptional');
+    if (custom) {
+      form.elements.title.placeholder = t('goals.titleExample');
+      part('exercise-field').before(part('title-field'));
+    } else {
+      part('due-field').after(part('title-field'));
+    }
+    part('exercise-field').hidden = goalType !== 'exercise_weight';
+    part('target-field').querySelector('label').textContent = t(`goals.ask.${goalType}`);
+    part('unit-text').textContent = workoutGoal ? t('goals.timesPerWeek') : 'kg';
+    part('unit-text').hidden = custom;
+    form.elements.unit.hidden = !custom;
+    part('help').textContent = helpText(state);
+    form.querySelector('.goal-suggestions').innerHTML = goalSuggestions(goalType, { volume: previous.volume || week.volume, record })
+      .map((value) => `<button class="chip" type="button" data-suggest="${value}">${formatNumber(value)}${workoutGoal ? '' : ' kg'}</button>`).join('');
+    updatePreview();
+  }
+
   function showForm(open) {
     formOpen = open;
     formCard.hidden = !open;
@@ -190,13 +301,15 @@ export async function renderGoals({ isCurrent }) {
     setFormAlert(form, '');
     form.reset();
     if (goal) {
-      form.elements.title.value = goal.title;
+      const exerciseName = exercises.find((item) => item.id === goal.exercise_id)?.name;
+      form.elements.title.value = goal.title === autoTitle(goal.goal_type, goal.target_value, exerciseName) ? '' : goal.title;
       form.elements.goalType.value = goal.goal_type;
       form.elements.exerciseId.value = goal.exercise_id ?? '';
       form.elements.targetValue.value = goal.target_value;
       form.elements.unit.value = goal.unit;
       form.elements.dueDate.value = goal.due_date ?? '';
     }
+    updateFields();
   }
 
   async function reload() {
@@ -212,7 +325,28 @@ export async function renderGoals({ isCurrent }) {
   openButton.addEventListener('click', () => {
     setEditing(null);
     showForm(true);
-    form.elements.title.focus();
+    form.querySelector('[name="goalType"]').focus();
+  });
+
+  form.addEventListener('input', ({ target }) => {
+    showFieldErrors(form, {});
+    if (target.name === 'goalType') {
+      form.elements.targetValue.value = '';
+    }
+    if (target.name === 'goalType' || target.name === 'exerciseId') {
+      updateFields();
+    } else {
+      updatePreview();
+    }
+  });
+
+  form.addEventListener('click', (event) => {
+    const suggestion = event.target.closest('[data-suggest]');
+    if (suggestion) {
+      form.elements.targetValue.value = suggestion.dataset.suggest;
+      showFieldErrors(form, {});
+      updatePreview();
+    }
   });
 
   main.querySelectorAll('[data-filter]').forEach((chip) => {
@@ -236,7 +370,7 @@ export async function renderGoals({ isCurrent }) {
     }
     if (button.dataset.edit) {
       setEditing(goal);
-      form.elements.title.focus();
+      form.elements.targetValue.focus();
       return;
     }
     if (button.dataset.delete && !window.confirm(t('goals.confirmDelete', { name: goal.title }))) {
@@ -263,16 +397,20 @@ export async function renderGoals({ isCurrent }) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const goalType = form.elements.goalType.value;
+    const { goalType, record, suggested } = readForm();
+    const edited = goals.find((goal) => goal.id === editingId);
     const values = {
-      title: form.elements.title.value,
+      title: form.elements.title.value.trim() || suggested,
       goalType,
       exerciseId: form.elements.exerciseId.value,
       targetValue: form.elements.targetValue.value,
       unit: goalType === 'custom' ? form.elements.unit.value : goalUnit({ goal_type: goalType }),
       dueDate: form.elements.dueDate.value
     };
-    const { valid, errors } = validateGoal(values);
+    const { valid, errors } = validateGoal({ ...values, record: edited?.completed ? 0 : record });
+    if (goalType !== 'custom' && !values.title) {
+      delete errors.title;
+    }
     showFieldErrors(form, errors);
     setFormAlert(form, '');
     if (!valid) {

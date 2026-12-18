@@ -61,6 +61,16 @@ export function reachedExerciseGoals(goals, workouts) {
   return goals.filter((goal) => !goal.completed && goal.goal_type === 'exercise_weight' && bestWeightFor(goal, workouts) >= Number(goal.target_value));
 }
 
+export function goalSuggestions(type, { volume = 0, record = 0 } = {}) {
+  if (type === 'workouts_per_week') {
+    return [2, 3, 4, 5];
+  }
+  if (type === 'weekly_volume') {
+    return volume > 0 ? [...new Set([1.05, 1.1, 1.2].map((factor) => Math.ceil((volume * factor) / 50) * 50))] : [1000, 2000, 3000];
+  }
+  return type === 'exercise_weight' && record > 0 ? [2.5, 5, 10].map((step) => record + step) : [];
+}
+
 export function goalProgress(goal, workoutsThisWeek, volumeThisWeek = 0, bestWeight = 0) {
   if (goal.completed) {
     return 100;
