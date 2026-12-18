@@ -5,6 +5,7 @@ import { t, tn } from '../i18n.js';
 import { recordValue } from '../stats.js';
 import { sparkline, trendValues } from '../graphics.js';
 import { algo } from '../algoInspector.js';
+import { namedResults, recordSteps, streakSteps, weekListSteps } from '../algoExamples.js';
 import { escapeHtml, setView } from '../ui.js';
 
 export function recordRows(exercises, workouts) {
@@ -76,6 +77,7 @@ export async function renderProgress({ isCurrent }) {
   const weeklyGoal = goals.find((goal) => !goal.completed && goal.goal_type === 'workouts_per_week');
   const target = Math.max(1, Math.floor(Number(weeklyGoal?.target_value)) || 1);
   const streak = weekStreak(workouts, target);
+  const records = recordRows(exercises, workouts);
 
   const main = setView(`
     <section>
@@ -86,7 +88,7 @@ export async function renderProgress({ isCurrent }) {
         </div>
       </div>
 
-      <div class="card consistency"${algo('streak')}>
+      <div class="card consistency"${algo('streak', streakSteps(workouts, target, streak))}>
         <div class="card-head"><h2>${t('progress.consistency')}</h2></div>
         <div class="consistency-body">
           <div class="score">
@@ -98,16 +100,16 @@ export async function renderProgress({ isCurrent }) {
         </div>
       </div>
 
-      <div class="card"${algo('weeklyLoad')}>
+      <div class="card"${algo('weeklyLoad', weekListSteps(weeks))}>
         <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
         <p class="stat-note">${t('progress.chartHint')}</p>
         <div class="chart-box chart-box-3d"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
       </div>
 
       <div class="grid grid-two progress-grid">
-        <div class="card"${algo('records')}>
+        <div class="card"${algo('records', namedResults(records.map(({ exercise }) => ({ name: exercise.name, steps: recordSteps(exerciseSessions(workouts, exercise.id)) }))))}>
           <div class="card-head"><h2>${t('records.title')}</h2></div>
-          ${renderRecords(recordRows(exercises, workouts))}
+          ${renderRecords(records)}
         </div>
         <div class="card">
           <div class="card-head"><h2>${t('progress.table')}</h2></div>

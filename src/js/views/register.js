@@ -2,6 +2,7 @@ import { logo } from '../logo.js';
 import { signUp } from '../auth.js';
 import { translateError } from '../errors.js';
 import { t } from '../i18n.js';
+import { initPasswordFields, passwordField } from '../passwordField.js';
 import { navigate } from '../router.js';
 import { authAside, authTools, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateRegistration } from '../validation.js';
@@ -29,13 +30,13 @@ export async function renderRegister() {
           </div>
           <div class="field">
             <label for="register-password">${t('auth.password')}</label>
-            <input id="register-password" name="password" type="password" autocomplete="new-password" aria-describedby="register-password-hint" required>
+            ${passwordField('register-password', 'password', 'autocomplete="new-password" aria-describedby="register-password-hint"')}
             <p class="field-hint" id="register-password-hint">${t('register.passwordHint')}</p>
             <p class="field-error" data-error-for="password"></p>
           </div>
           <div class="field">
             <label for="register-confirm">${t('register.confirm')}</label>
-            <input id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" required>
+            ${passwordField('register-confirm', 'confirmPassword', 'autocomplete="new-password"')}
             <p class="field-error" data-error-for="confirmPassword"></p>
           </div>
           <button class="btn btn-block" type="submit">${t('register.submit')}</button>
@@ -46,6 +47,7 @@ export async function renderRegister() {
   `);
 
   const form = main.querySelector('#register-form');
+  initPasswordFields(form);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const values = {

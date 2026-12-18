@@ -8,6 +8,7 @@ import { muscleCard } from '../muscles.js';
 import { nextStepText, recordValue, setsSummary } from '../stats.js';
 import { escapeHtml, renderEmpty, setView } from '../ui.js';
 import { algo } from '../algoInspector.js';
+import { nextSteps, recordSteps } from '../algoExamples.js';
 
 function chartMetric(records) {
   if (records.bestOneRepMax) {
@@ -96,7 +97,7 @@ export async function renderExerciseDetail(id, isCurrent) {
           ${sessions.length === 0
             ? renderEmpty(t('ex.noHistory'), `<a class="btn" href="#/workouts/new">${t('wo.new')}</a>`)
             : `
-              <div class="card"${algo('records')}>
+              <div class="card"${algo('records', recordSteps(sessions))}>
                 <div class="card-head"><h2>${t('records.title')}</h2></div>
                 <div class="scoreboard scoreboard-flush">${shownRecords.map((key) => renderRecord(key, records[key])).join('')}</div>
                 <details class="explain">
@@ -105,12 +106,12 @@ export async function renderExerciseDetail(id, isCurrent) {
                 </details>
               </div>
               ${step ? `
-                <div class="card next-step"${algo('nextStep')}>
+                <div class="card next-step"${algo('nextStep', nextSteps(sessions.at(-1)))}>
                   <div class="card-head"><h2>${t('next.title')}</h2></div>
                   <p class="next-step-value">${step.text}</p>
                   <p class="stat-note">${step.why}</p>
                 </div>` : ''}
-              <div class="card"${algo('records')}>
+              <div class="card"${algo('records', recordSteps(sessions))}>
                 <div class="card-head"><h2>${metric.title}</h2></div>
                 <div class="chart-box"><canvas id="exercise-chart" role="img" aria-label="${metric.title}"></canvas></div>
               </div>

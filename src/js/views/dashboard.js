@@ -9,14 +9,18 @@ import { escapeHtml, setView } from '../ui.js';
 import { countUp, progressRing } from '../graphics.js';
 import { icon } from '../icons.js';
 import { algo } from '../algoInspector.js';
+import { changeSteps, goalSteps, muscleSteps, streakSteps, volumeSteps } from '../algoExamples.js';
 import { goalDue, goalStatus } from './goals.js';
 
-function loadNote({ change, trend, previous }) {
+function loadNote({ change, trend, previous, baseline }) {
+  if (trend === 'none' && previous.volume > 0) {
+    return t('load.early', { previous: formatNumber(previous.volume) });
+  }
   const arrow = trend === 'up' || trend === 'down' ? icon(trend) : '';
-  return arrow + t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(previous.volume) });
+  return arrow + t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(baseline.volume) });
 }
 
-function renderDay(day) {
+function renderDay(day, exercises) {
   const count = day.workouts.length;
   let load = '';
   if (count > 1) {
@@ -35,7 +39,7 @@ function renderDay(day) {
   }
   const href = count === 1 ? `#/workouts/${day.workouts[0].id}` : '#/workouts';
   const titles = day.workouts.map((workout) => `${workout.title} – ${workoutLoad(workout)}`).join('\n');
-  return `<a class="${classes}" href="${href}" title="${escapeHtml(titles)}"${current}${algo('volume')}>${body}</a>`;
+  return `<a class="${classes}" href="${href}" title="${escapeHtml(titles)}"${current}${algo('volume', volumeSteps({ workout_items: day.workouts.flatMap((workout) => workout.workout_items ?? []) }, exercises))}>${body}</a>`;
 }
 
 function renderMuscleCard(counts) {
@@ -43,7 +47,7 @@ function renderMuscleCard(counts) {
   const missed = MUSCLES.filter((muscle) => !counts[muscle]);
   const trained = MUSCLES.length - missed.length;
   return `
-    <div class="card muscle-week"${algo('muscleLoad')}>
+    <div class="card muscle-week"${algo('muscleLoad', muscleSteps(counts))}>
       <div class="card-head"><h2>${t('dash.muscles')}</h2></div>
       <div class="muscle-week-body">
         ${muscleFigure([], levels)}
@@ -78,7 +82,7 @@ function renderGoalCard(goal, week, workouts) {
         <a href="#/goals">${t('dash.seeGoals')}</a>
       </div>
       <div class="goal-ring-row">
-        ${progressRing(progress, t('dash.goalProgress'), 88, algo('goalProgress'))}
+        ${progressRing(progress, t('dash.goalProgress'), 88, algo('goalProgress', goalSteps(goal, week, workouts)))}
         <div>
           <p class="goal-title">${escapeHtml(goal.title)}</p>
           <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
@@ -172,7 +176,8 @@ export async function renderDashboard({ isCurrent }) {
   const activeGoals = goals.filter((goal) => !goal.completed);
   const mainGoal = activeGoals.find((goal) => goal.goal_type !== 'custom') ?? activeGoals[0];
   const weeklyGoal = activeGoals.find((goal) => goal.goal_type === 'workouts_per_week');
-  const streak = weekStreak(workouts, weeklyGoal?.target_value ?? 1);
+  const target = Math.max(1, Math.floor(Number(weeklyGoal?.target_value)) || 1);
+  const streak = weekStreak(workouts, target);
   const counts = muscleLoad(workouts, Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.muscles ?? []])));
 
   const main = setView(`
@@ -192,14 +197,14 @@ export async function renderDashboard({ isCurrent }) {
           <h2>${t('dash.week')}</h2>
           <a href="#/progress">${t('nav.progress')}</a>
         </div>
-        <div class="week-strip">${days.map(renderDay).join('')}</div>
+        <div class="week-strip">${days.map((day) => renderDay(day, exercises)).join('')}</div>
         <div class="scoreboard">
-          <a class="score" href="#/workouts"${algo('streak')}>
+          <a class="score" href="#/workouts"${algo('streak', streakSteps(workouts, target, streak))}>
             <span class="score-label">${t('dash.workoutsWeek')}</span>
             <span class="score-value" data-count="${load.current.workouts}">${load.current.workouts}</span>
             <span class="score-note">${t('dash.streakNote', { n: streak })}</span>
           </a>
-          <a class="score" href="#/progress"${algo('weeklyLoad')}>
+          <a class="score" href="#/progress"${algo('weeklyLoad', changeSteps(load))}>
             <span class="score-label">${t('dash.volumeWeek')}</span>
             <span class="score-value" data-count="${load.current.volume}">${formatNumber(load.current.volume)} <small>kg</small></span>
             <span class="score-note">${loadNote(load)}</span>

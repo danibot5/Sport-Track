@@ -22,8 +22,8 @@ export function algoTitle(id) {
   return `${algoNumber(id)}. ${t(`algo.${id}.title`)}`;
 }
 
-export function algo(id) {
-  return ` data-algo="${id}" data-algo-label="${escapeHtml(algoTitle(id))}"`;
+export function algo(id, steps = []) {
+  return ` data-algo="${id}" data-algo-label="${escapeHtml(algoTitle(id))}" data-algo-steps="${escapeHtml(steps.join('\n'))}"`;
 }
 
 export function extractFunction(source, name) {
@@ -73,7 +73,17 @@ export function algorithmCode(id, sources) {
   return entry.functions.map((name) => extractFunction(sources[entry.file], name)).filter(Boolean).join('\n\n');
 }
 
-export async function openAlgorithm(id) {
+function ownNumbers(steps) {
+  return `
+    <section class="algo-own">
+      <h3>${t('algo.own.heading')}</h3>
+      ${steps
+        ? `<ol>${steps.split('\n').map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>`
+        : `<p class="stat-note">${t('algo.own.none')}</p>`}
+    </section>`;
+}
+
+export async function openAlgorithm(id, steps = '') {
   const entry = ALGORITHMS[id];
   if (!entry) {
     return null;
@@ -92,6 +102,7 @@ export async function openAlgorithm(id) {
       <h2 id="algo-title">${algoTitle(id)}</h2>
       <p>${t(`algo.${id}.text`)}</p>
       <p class="algo-formula">${t(`algo.${id}.formula`)}</p>
+      ${ownNumbers(steps)}
       <p class="stat-note">${t('algo.where', { file: `src/js/${entry.file}`, functions: entry.functions.join(', ') })}</p>
       <pre class="algo-code" tabindex="0" aria-label="${t('algo.code')}"><code>${escapeHtml(code)}</code></pre>
       <p class="algo-links"><a href="#/algorithms/${id}" data-algo-close>${t('algo.allLink')}</a> · <a href="${DOC_URL}" target="_blank" rel="noopener">${t('algo.docs')}</a></p>
@@ -138,7 +149,7 @@ export function initAlgorithms() {
     if (target) {
       event.preventDefault();
       event.stopPropagation();
-      openAlgorithm(target.dataset.algo);
+      openAlgorithm(target.dataset.algo, target.dataset.algoSteps);
     }
   }, true);
 
@@ -146,7 +157,7 @@ export function initAlgorithms() {
     const target = isOn() && (event.key === 'Enter' || event.key === ' ') && event.target.closest?.('#main [data-algo]');
     if (target) {
       event.preventDefault();
-      openAlgorithm(target.dataset.algo);
+      openAlgorithm(target.dataset.algo, target.dataset.algoSteps);
     }
   });
 
