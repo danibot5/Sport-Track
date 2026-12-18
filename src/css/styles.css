@@ -401,6 +401,7 @@ td {
 }
 
 .app-main {
+  position: relative;
   width: 100%;
   max-width: var(--max-width);
   padding: 2.25rem 2.5rem 3rem;
@@ -430,9 +431,96 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   margin: 0 auto;
 }
 
-.loader {
-  padding: 3rem 0;
-  color: var(--color-muted);
+.splash {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  animation: appear 0.3s 0.15s both;
+}
+
+.splash img {
+  animation: splash-beat 1.2s ease-in-out infinite;
+}
+
+.skeleton {
+  animation: appear 0.25s 0.15s both;
+}
+
+.skeleton.is-leaving {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+}
+
+.bone {
+  display: block;
+  max-width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(100deg, var(--color-border) 40%, color-mix(in srgb, var(--color-border) 45%, var(--color-surface)) 50%, var(--color-border) 60%) fixed 0 0 / 200% 100%;
+  animation: bone-shine 1.4s linear infinite;
+}
+
+.bone + .bone {
+  margin-top: 0.6rem;
+}
+
+.week-strip > .bone + .bone {
+  margin-top: 0;
+}
+
+.skeleton .card > .bone:first-child {
+  margin-bottom: 1.25rem;
+}
+
+.bone-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 0;
+}
+
+.bone-row > .bone {
+  flex: none;
+}
+
+.bone-row > div {
+  flex: 1;
+}
+
+.is-waiting {
+  opacity: 0;
+}
+
+@media print {
+  .is-waiting {
+    opacity: 1;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes splash-beat {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes bone-shine {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
 }
 
 /* Page structure */
@@ -3157,7 +3245,9 @@ a.score:hover {
   .celebrate,
   .celebrate-card,
   .algo-overlay,
-  .algo-panel {
+  .algo-panel,
+  .splash img,
+  .bone {
     animation: none;
   }
 

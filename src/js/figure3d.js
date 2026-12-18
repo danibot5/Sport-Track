@@ -90,6 +90,7 @@ function parseColor(text) {
 const [full, small] = await Promise.all([modelUrl, smallUrl].map(loadGeometry));
 const renderer = new WebGLRenderer({ alpha: true, antialias: true });
 renderer.autoClear = false;
+renderer.setClearColor(0x000000, 0);
 const material = new ShaderMaterial({
   vertexShader: VERTEX,
   fragmentShader: FRAGMENT,
