@@ -77,7 +77,7 @@ async function router() {
   currentRoute = route.name;
   updateTitle();
   updateChrome(route.name);
-  showLoading();
+  showLoading(route.params.length ? 'list' : route.name);
   try {
     await render({ params: route.params, isCurrent: () => token === renderToken });
   } catch (error) {
