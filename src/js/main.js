@@ -2,6 +2,7 @@ import { isConfigured, supabase } from './supabaseClient.js';
 import { getDisplayName, getProfile, getUser, loadProfile, loadSession, setSessionUser, signOut } from './auth.js';
 import { navigate, resolveRoute } from './router.js';
 import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
+import { keepShape } from './shape.js';
 import { translateError } from './errors.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { initTheme, toggleTheme, updateThemeToggles } from './theme.js';
@@ -108,6 +109,7 @@ function bindChrome() {
   });
 
   window.addEventListener('hashchange', router);
+  window.addEventListener('pagehide', () => keepShape(document.getElementById('main')));
 }
 
 function bindErrorHandlers() {
