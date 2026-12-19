@@ -66,6 +66,8 @@
   --radius: 20px;
   --radius-small: 12px;
   --shadow: 0 1px 2px rgba(15, 26, 51, 0.05), 0 8px 24px rgba(15, 26, 51, 0.07);
+  --glow-top: rgba(47, 107, 237, 0.16);
+  --glow-bottom: rgba(56, 198, 244, 0.2);
   --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Unbounded", "Onest", system-ui, sans-serif;
   --max-width: 1120px;
@@ -101,6 +103,8 @@
   --color-sidebar-line: rgba(255, 255, 255, 0.07);
   --color-sidebar-figure: #1c2947;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --glow-top: rgba(63, 120, 245, 0.34);
+  --glow-bottom: rgba(26, 166, 221, 0.2);
   color-scheme: dark;
 }
 
@@ -128,8 +132,23 @@ body {
   font-feature-settings: "tnum" 0;
 }
 
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    url("../images/contours.svg") center / cover no-repeat,
+    radial-gradient(55rem 38rem at 100% 0%, var(--glow-top), transparent 70%),
+    radial-gradient(50rem 34rem at 15% 105%, var(--glow-bottom), transparent 70%);
+}
+
 body:has(> .app-header:not([hidden])) {
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
+body:has(> .app-header:not([hidden]))::before {
+  opacity: 0.6;
 }
 
 h1,
@@ -512,6 +531,10 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
 @media print {
   .is-waiting {
     opacity: 1;
+  }
+
+  body::before {
+    display: none;
   }
 }
 
@@ -2261,7 +2284,7 @@ td a {
 
 .library-layout {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-columns: clamp(11rem, 27%, 17rem) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -3112,7 +3135,7 @@ a.score:hover {
   }
 
   .muscle-filter .muscle-map {
-    width: 9rem;
+    width: min(100%, 24rem);
   }
 
   .exercise-item .sparkline {

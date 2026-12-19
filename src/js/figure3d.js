@@ -9,6 +9,8 @@ const PULSE_SECONDS = 1.8;
 
 const CHANNELS = ['x', 'y', 'z', 'w'];
 
+const FINGER = [0, 8, 16].flatMap((reach) => Array.from({ length: reach ? 8 : 1 }, (_, step) => [Math.cos(step * Math.PI / 4) * reach, Math.sin(step * Math.PI / 4) * reach]));
+
 const VERTEX = `
   attribute vec4 muscleA, muscleB, muscleC, muscleD;
   varying vec4 vA, vB, vC, vD;
@@ -100,7 +102,7 @@ const figure = new Mesh(full, material);
 const scene = new Scene();
 scene.add(figure);
 const camera = new PerspectiveCamera(18, 0.5, 1, 20);
-camera.position.z = 6.4;
+camera.position.z = 6.6;
 camera.updateMatrixWorld();
 const raycaster = new Raycaster();
 const pointer = new Vector2();
@@ -250,13 +252,23 @@ class MuscleMap extends Stage {
     return best >= 0.5 ? this.nodes[weights.indexOf(best)] : null;
   }
 
+  pickNear({ clientX, clientY, pointerType }) {
+    for (const [x, y] of pointerType === 'touch' ? FINGER : [[0, 0]]) {
+      const node = this.pick({ clientX: clientX + x, clientY: clientY + y });
+      if (node) {
+        return node;
+      }
+    }
+    return null;
+  }
+
   point(event) {
     this.hover(event && this.pick(event));
   }
 
   press(event) {
     if (this.interactive) {
-      this.pick(event)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      this.pickNear(event)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     }
   }
 
