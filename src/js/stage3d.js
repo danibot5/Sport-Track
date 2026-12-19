@@ -1,5 +1,5 @@
 const DRAG_SPEED = 0.012;
-const CLICK_DISTANCE = 5;
+const CLICK_DISTANCE = { mouse: 5, touch: 12 };
 const AUTO_DELAY = 1000;
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -142,7 +142,7 @@ export class Stage extends HTMLElement {
       return;
     }
     if (!this.drag.turned) {
-      if (Math.abs(event.clientX - this.drag.start) < CLICK_DISTANCE) {
+      if (Math.abs(event.clientX - this.drag.start) < (CLICK_DISTANCE[event.pointerType] ?? CLICK_DISTANCE.mouse)) {
         return;
       }
       this.drag.turned = true;
