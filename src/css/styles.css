@@ -456,6 +456,15 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   animation: none;
 }
 
+.skeleton.in-place {
+  opacity: 1;
+}
+
+.skeleton .traced > :is(.card, .bone) {
+  position: absolute;
+  margin: 0;
+}
+
 .bone {
   display: block;
   max-width: 100%;
@@ -464,11 +473,16 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   animation: bone-shine 1.4s linear infinite;
 }
 
+.bone.is-round {
+  border-radius: 50%;
+}
+
 .bone + .bone {
   margin-top: 0.6rem;
 }
 
-.week-strip > .bone + .bone {
+.week-strip > .bone + .bone,
+.skeleton .filters > .bone + .bone {
   margin-top: 0;
 }
 

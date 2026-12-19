@@ -2,6 +2,7 @@ import { handOff, skeleton } from './handoff.js';
 import { t } from './i18n.js';
 import { logo } from './logo.js';
 import { muscleFigure } from './muscles.js';
+import { keepShape } from './shape.js';
 import { themeToggle } from './theme.js';
 
 export function escapeHtml(value) {
@@ -43,7 +44,9 @@ export function authAside() {
 }
 
 export function showLoading(route) {
-  document.getElementById('main').innerHTML = skeleton(route);
+  const main = document.getElementById('main');
+  keepShape(main);
+  main.innerHTML = skeleton(route);
   window.scrollTo(0, 0);
 }
 
