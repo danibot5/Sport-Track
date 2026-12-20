@@ -81,6 +81,24 @@ export async function signUp({ displayName, email, password }) {
   return data;
 }
 
+// Смяна на паролата на влезлия потребител. Първо проверяваме старата парола с нов вход:
+// така някой, който е седнал на чужд отворен профил, не може да смени паролата и да заключи собственика.
+export async function changePassword(currentPassword, newPassword) {
+  const email = state.user?.email;
+  if (!email) {
+    throw new Error('jwt expired');
+  }
+  const check = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+  if (check.error) {
+    const invalid = String(check.error.message).toLowerCase().includes('invalid login credentials');
+    throw invalid ? new Error('current password is wrong') : check.error;
+  }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) {
+    throw error;
+  }
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   state.user = null;

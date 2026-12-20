@@ -1,11 +1,12 @@
 import { deleteBodyWeight, fetchBodyWeights, fetchExercises, fetchWorkouts, saveBodyWeight, updateProfile } from '../api.js';
-import { getDisplayName, loadProfile } from '../auth.js';
+import { changePassword, getDisplayName, loadProfile } from '../auth.js';
 import { translateError } from '../errors.js';
 import { downloadText, workoutsCsv } from '../export.js';
 import { formatDate, formatNumber, formatShortDate, toIsoDate } from '../format.js';
 import { t } from '../i18n.js';
+import { initPasswordFields, passwordField } from '../passwordField.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
-import { validateBodyWeight, validateProfile } from '../validation.js';
+import { validateBodyWeight, validatePasswordChange, validateProfile } from '../validation.js';
 
 function renderWeights(weights) {
   if (weights.length === 0) {
@@ -73,11 +74,29 @@ export async function renderProfile({ isCurrent }) {
         </div>
 
         <div class="card">
-          <div class="card-head"><h2>${t('profile.exportTitle')}</h2></div>
-          <p class="stat-note">${t('profile.exportText')}</p>
-          <div class="card-actions">
-            <button class="btn btn-ghost" type="button" data-export>${t('profile.export')}</button>
-          </div>
+          <div class="card-head"><h2>${t('profile.passwordTitle')}</h2></div>
+          <form class="form" id="password-form" novalidate>
+            <div class="alert" role="alert"></div>
+            <div class="field">
+              <label for="password-current">${t('profile.currentPassword')}</label>
+              ${passwordField('password-current', 'currentPassword', 'autocomplete="current-password"')}
+              <p class="field-error" data-error-for="currentPassword"></p>
+            </div>
+            <div class="field">
+              <label for="password-new">${t('profile.newPassword')}</label>
+              ${passwordField('password-new', 'newPassword', 'autocomplete="new-password" aria-describedby="password-new-hint"')}
+              <p class="field-hint" id="password-new-hint">${t('register.passwordHint')}</p>
+              <p class="field-error" data-error-for="newPassword"></p>
+            </div>
+            <div class="field">
+              <label for="password-confirm">${t('profile.confirmPassword')}</label>
+              ${passwordField('password-confirm', 'confirmPassword', 'autocomplete="new-password"')}
+              <p class="field-error" data-error-for="confirmPassword"></p>
+            </div>
+            <div class="form-actions">
+              <button class="btn" type="submit">${t('profile.changePassword')}</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -101,6 +120,14 @@ export async function renderProfile({ isCurrent }) {
         </form>
         <p class="field-hint">${t('profile.weightHint')}</p>
         <div id="weight-list">${renderWeights(weights)}</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>${t('profile.exportTitle')}</h2></div>
+        <p class="stat-note">${t('profile.exportText')}</p>
+        <div class="card-actions">
+          <button class="btn btn-ghost" type="button" data-export>${t('profile.export')}</button>
+        </div>
       </div>
     </section>
   `);
@@ -131,6 +158,33 @@ export async function renderProfile({ isCurrent }) {
       showToast(t('profile.saved'), 'success');
     } catch (error) {
       setFormAlert(profileForm, translateError(error));
+    }
+    setBusy(button, false);
+  });
+
+  const passwordForm = main.querySelector('#password-form');
+  initPasswordFields(passwordForm);
+  passwordForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const values = {
+      currentPassword: passwordForm.elements.currentPassword.value,
+      newPassword: passwordForm.elements.newPassword.value,
+      confirmPassword: passwordForm.elements.confirmPassword.value
+    };
+    const { valid, errors } = validatePasswordChange(values);
+    showFieldErrors(passwordForm, errors);
+    setFormAlert(passwordForm, '');
+    if (!valid) {
+      return;
+    }
+    const button = passwordForm.querySelector('button[type="submit"]');
+    setBusy(button, true, t('profile.passwordBusy'));
+    try {
+      await changePassword(values.currentPassword, values.newPassword);
+      passwordForm.reset();
+      showToast(t('profile.passwordChanged'), 'success');
+    } catch (error) {
+      setFormAlert(passwordForm, translateError(error));
     }
     setBusy(button, false);
   });

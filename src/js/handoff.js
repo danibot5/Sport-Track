@@ -26,7 +26,7 @@ const SHAPES = {
   plans: `<div class="grid grid-two">${repeat(4, card(`${bone('80%', '0.75rem')}${repeat(4, bone('100%'))}${bone('7rem', '2.25rem')}`))}</div>`,
   exercises: card(`${field}${chips(6)}<div class="library-layout"><div class="muscle-filter">${bone('100%', '18rem')}</div><div>${repeat(6, row)}</div></div>`),
   goals: card(`${chips(3)}${repeat(5, row)}`),
-  profile: `<div class="grid grid-two">${repeat(2, card(field))}</div>${card(`${field}${repeat(3, row)}`)}`,
+  profile: `<div class="grid grid-two">${card(field)}${card(repeat(3, field))}</div>${card(`${field}${repeat(3, row)}`)}${card(bone('80%'))}`,
   progress: `${card(bone('100%', '7rem'))}${card(bone('100%', '20rem'))}`,
   list: card(repeat(7, row))
 };
