@@ -315,6 +315,11 @@ export default {
   'form.chooseExercise': '— choose an exercise —',
 
   'wo.subtitle': 'All your logged workouts, by week. Tap a workout to see its sets.',
+  'wo.search': 'Search by title',
+  'wo.allPlans': 'All plans',
+  'wo.shown': 'Showing {n} of {total}',
+  'wo.noResults': 'No workouts match your search.',
+  'wo.clearFilters': 'Clear search',
   'wo.back': 'Back to workouts',
   'wo.notFound': 'Workout not found, or you do not have access to it.',
   'wo.byPlan': 'from plan "{name}"',
@@ -459,6 +464,7 @@ export default {
   'val.passwordWeak': 'The password must contain at least one letter and one digit.',
   'val.displayName': 'The name must be between 2 and 50 characters.',
   'val.passwordMismatch': 'The passwords do not match.',
+  'val.passwordSame': 'The new password must be different from the current one.',
   'val.exerciseName': 'The name must be between 2 and 60 characters.',
   'val.category': 'Choose a category.',
   'val.repsOrDuration': 'Enter repetitions or duration.',
@@ -480,6 +486,8 @@ export default {
   'val.itemsTooMany': 'A plan can have at most {n} exercises.',
 
   'err.credentials': 'Wrong email or password.',
+  'err.wrongPassword': 'The current password is wrong.',
+  'err.samePassword': 'The new password must be different from the old one.',
   'err.notConfirmed': 'Your email is not confirmed. Check your inbox for the confirmation link.',
   'err.registered': 'An account with this email already exists. Try logging in.',
   'err.passwordShort': 'The password is too short.',

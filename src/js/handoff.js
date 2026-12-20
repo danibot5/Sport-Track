@@ -22,7 +22,7 @@ const SHAPES = {
       <div class="dash-side">${card(repeat(5, row))}</div>
       <div class="dash-side">${repeat(2, card(repeat(2, row)))}</div>
     </div>`,
-  workouts: repeat(3, card(repeat(3, row))),
+  workouts: `<div class="card workout-filters"><div>${field}</div><div>${field}</div></div>${repeat(3, card(repeat(3, row)))}`,
   plans: `<div class="grid grid-two">${repeat(4, card(`${bone('80%', '0.75rem')}${repeat(4, bone('100%'))}${bone('7rem', '2.25rem')}`))}</div>`,
   exercises: card(`${field}${chips(6)}<div class="library-layout"><div class="muscle-filter">${bone('100%', '18rem')}</div><div>${repeat(6, row)}</div></div>`),
   goals: card(`${chips(3)}${repeat(5, row)}`),
