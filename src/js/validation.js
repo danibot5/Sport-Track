@@ -89,6 +89,24 @@ export function validateRegistration({ displayName, email, password, confirmPass
   return result(errors);
 }
 
+// Същите правила за новата парола като при регистрация, плюс повторение и разлика от старата.
+export function validatePasswordChange({ currentPassword, newPassword, confirmPassword }) {
+  const errors = {};
+  if (isBlank(currentPassword)) {
+    errors.currentPassword = t('val.passwordRequired');
+  }
+  const passwordError = validatePassword(newPassword);
+  if (passwordError) {
+    errors.newPassword = passwordError;
+  } else if (newPassword === currentPassword) {
+    errors.newPassword = t('val.passwordSame');
+  }
+  if (!passwordError && newPassword !== confirmPassword) {
+    errors.confirmPassword = t('val.passwordMismatch');
+  }
+  return result(errors);
+}
+
 export function validateExercise({ name, category }, takenNames = []) {
   const errors = {};
   const nameLength = textLength(name);

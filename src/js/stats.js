@@ -1,6 +1,6 @@
 import { exerciseSessions, personalRecords, workoutMinutes, workoutVolume } from './algorithm.js';
 import { addDays, formatNumber, parseIsoDate, startOfWeek, toIsoDate } from './format.js';
-import { t, tn } from './i18n.js';
+import { canonical, t, tn } from './i18n.js';
 
 export function setCount(workout) {
   return workout.workout_items?.length ?? 0;
@@ -23,6 +23,39 @@ export function weekDays(workouts, today = new Date()) {
     const iso = toIsoDate(date);
     return { date, iso, isToday: iso === todayIso, workouts: workouts.filter((workout) => workout.workout_date === iso) };
   });
+}
+
+// Филтър за списъка с тренировки (#94). Тренировките вече са заредени в браузъра,
+// затова филтрираме тук: резултатът е веднага, без нова заявка към базата.
+// planId: '' = всички, 'none' = без план, иначе id на плана.
+export function filterWorkouts(workouts, { query = '', planId = '' } = {}) {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return workouts.filter((workout) => {
+    if (planId === 'none' && workout.plan_id) {
+      return false;
+    }
+    if (planId && planId !== 'none' && workout.plan_id !== planId) {
+      return false;
+    }
+    // Демо заглавията се превеждат при смяна на езика, затова търсим и в оригиналното (българското) заглавие:
+    // търсене, въведено преди смяната, продължава да намира същите тренировки.
+    const title = String(workout.title ?? '');
+    const text = `${title} ${canonical(title)}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
+// Плановете, по които има поне една тренировка, подредени по име – за падащото меню на филтъра.
+export function workoutPlans(workouts) {
+  const plans = new Map();
+  workouts.forEach((workout) => {
+    if (workout.plan_id && !plans.has(workout.plan_id)) {
+      plans.set(workout.plan_id, workout.plan?.name ?? '');
+    }
+  });
+  return [...plans.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export function groupByWeek(workouts) {

@@ -7,7 +7,7 @@ import { t, tn } from '../i18n.js';
 import { icon } from '../icons.js';
 import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
-import { groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad } from '../stats.js';
+import { filterWorkouts, groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad, workoutPlans } from '../stats.js';
 import { restTimer } from '../timer.js';
 import { celebrate } from '../celebrate.js';
 import { algo } from '../algoInspector.js';
@@ -17,6 +17,9 @@ import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
 // Незаписаните промени във формата остават при смяна на езика (екранът се изчертава отново).
 let draft = null;
+
+// Търсенето и избраният план остават при смяна на езика и при връщане към списъка.
+const listFilter = { query: '', planId: '' };
 
 function describeSet(item) {
   const parts = [];
@@ -81,16 +84,52 @@ function renderWeekGroup(group, exercises) {
     </section>`;
 }
 
+function renderFilters(workouts) {
+  const plans = workoutPlans(workouts);
+  const withoutPlan = workouts.some((workout) => !workout.plan_id);
+  const option = (value, label) => `<option value="${escapeHtml(value)}"${value === listFilter.planId ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+  return `
+    <div class="card workout-filters" role="search">
+      <div class="field">
+        <label for="workout-search">${t('wo.search')}</label>
+        <input id="workout-search" type="search" autocomplete="off" value="${escapeHtml(listFilter.query)}">
+      </div>
+      <div class="field">
+        <label for="workout-plan-filter">${t('wo.plan')}</label>
+        <select id="workout-plan-filter">
+          ${option('', t('wo.allPlans'))}
+          ${plans.map((plan) => option(plan.id, plan.name)).join('')}
+          ${withoutPlan ? option('none', t('wo.noPlan')) : ''}
+        </select>
+      </div>
+      <p class="workout-filter-count" id="workout-count" aria-live="polite"></p>
+    </div>`;
+}
+
+function renderFilteredList(workouts, exercises) {
+  const visible = filterWorkouts(workouts, listFilter);
+  if (visible.length === 0) {
+    return renderEmpty(t('wo.noResults'), `<button class="btn btn-ghost" type="button" data-clear-filters>${t('wo.clearFilters')}</button>`);
+  }
+  // Групираме едва след филтъра, затова седмица без съвпадения изобщо не се показва.
+  return groupByWeek(visible).map((group) => renderWeekGroup(group, exercises)).join('');
+}
+
 async function renderWorkoutList(isCurrent) {
   const [workouts, exercises] = await Promise.all([fetchWorkouts(), fetchExercises()]);
   if (!isCurrent()) {
     return;
   }
+  // Ако избраният план вече няма тренировки (например е изтрит), връщаме „Всички планове“.
+  const planIds = new Set(workouts.map((workout) => workout.plan_id ?? 'none'));
+  if (listFilter.planId && !planIds.has(listFilter.planId)) {
+    listFilter.planId = '';
+  }
   const listHtml = workouts.length === 0
     ? renderEmpty(t('dash.noWorkouts'), `<a class="btn" href="#/workouts/new">${t('wo.new')}</a>`)
-    : groupByWeek(workouts).map((group) => renderWeekGroup(group, exercises)).join('');
+    : `${renderFilters(workouts)}<div id="workout-list">${renderFilteredList(workouts, exercises)}</div>`;
 
-  setView(`
+  const main = setView(`
     <section>
       <div class="page-head">
         <div>
@@ -102,6 +141,43 @@ async function renderWorkoutList(isCurrent) {
       ${listHtml}
     </section>
   `);
+
+  const search = main.querySelector('#workout-search');
+  if (!search) {
+    return;
+  }
+  const planSelect = main.querySelector('#workout-plan-filter');
+  const list = main.querySelector('#workout-list');
+  const count = main.querySelector('#workout-count');
+
+  function refresh() {
+    list.innerHTML = renderFilteredList(workouts, exercises);
+    const filtered = listFilter.query.trim() !== '' || listFilter.planId !== '';
+    count.textContent = filtered
+      ? t('wo.shown', { n: filterWorkouts(workouts, listFilter).length, total: workouts.length })
+      : '';
+  }
+
+  search.addEventListener('input', () => {
+    listFilter.query = search.value;
+    refresh();
+  });
+  planSelect.addEventListener('change', () => {
+    listFilter.planId = planSelect.value;
+    refresh();
+  });
+  list.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-clear-filters]')) {
+      return;
+    }
+    listFilter.query = '';
+    listFilter.planId = '';
+    search.value = '';
+    planSelect.value = '';
+    refresh();
+    search.focus();
+  });
+  refresh();
 }
 
 function notFound(message) {

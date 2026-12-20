@@ -1357,6 +1357,25 @@ a.chip {
   margin-top: 2.5rem;
 }
 
+/* Търсене и филтър по план в „Тренировки“ (#94) */
+.workout-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+
+.workout-filter-count {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.workout-filter-count:empty {
+  display: none;
+}
+
 .chip:hover {
   border-color: var(--color-primary);
 }
@@ -3126,7 +3145,8 @@ a.score:hover {
 }
 
 @media (max-width: 640px) {
-  .library-layout {
+  .library-layout,
+  .workout-filters {
     grid-template-columns: minmax(0, 1fr);
   }
 

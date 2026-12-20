@@ -1,6 +1,8 @@
 import { t } from './i18n.js';
 
 const AUTH_MESSAGES = [
+  ['current password is wrong', 'err.wrongPassword'],
+  ['should be different from the old password', 'err.samePassword'],
   ['invalid login credentials', 'err.credentials'],
   ['email not confirmed', 'err.notConfirmed'],
   ['user already registered', 'err.registered'],
