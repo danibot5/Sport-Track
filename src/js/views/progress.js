@@ -103,15 +103,8 @@ export async function renderProgress({ isCurrent }) {
         <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
         <p class="stat-note">${t('progress.chartHint')}</p>
         <div class="chart-box chart-box-3d"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
-      </div>
-
-      <div class="grid grid-two progress-grid">
-        <div class="card"${algo('records', namedResults(records.map(({ exercise }) => ({ name: exercise.name, steps: recordSteps(exerciseSessions(workouts, exercise.id)) }))))}>
-          <div class="card-head"><h2>${t('records.title')}</h2></div>
-          ${renderRecords(records)}
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>${t('progress.table')}</h2></div>
+        <details class="explain progress-table">
+          <summary>${t('progress.table')}</summary>
           <div class="table-wrap">
             <table>
               <thead>
@@ -128,7 +121,12 @@ export async function renderProgress({ isCurrent }) {
               </tbody>
             </table>
           </div>
-        </div>
+        </details>
+      </div>
+
+      <div class="card progress-table"${algo('records', namedResults(records.map(({ exercise }) => ({ name: exercise.name, steps: recordSteps(exerciseSessions(workouts, exercise.id)) }))))}>
+        <div class="card-head"><h2>${t('records.title')}</h2></div>
+        ${renderRecords(records)}
       </div>
 
       <p class="stat-note">${t('progress.note')}</p>

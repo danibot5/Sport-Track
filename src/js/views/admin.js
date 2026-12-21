@@ -4,7 +4,7 @@ import { translateError } from '../errors.js';
 import { select } from '../glide.js';
 import { formatDate, formatNumber, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateCategory } from '../validation.js';
 import { adminTabs } from './adminTabs.js';
 import { renderExercises } from './exercises.js';
@@ -146,7 +146,7 @@ async function renderCategories(isCurrent) {
       form.elements.nameBg.focus();
       return;
     }
-    if (!window.confirm(t('admin.confirmCategory', { name: category.name_bg }))) {
+    if (!await ask(t('admin.confirmCategory', { name: category.name_bg }))) {
       return;
     }
     setBusy(button, true, t('common.deleting'));
@@ -255,7 +255,7 @@ async function renderUsers(isCurrent) {
     }
     const profile = profiles.find((item) => item.id === button.dataset.user);
     const role = profile.role === 'admin' ? 'user' : 'admin';
-    if (!window.confirm(t('admin.confirmRole', { name: profile.display_name, role: t(`role.${role}`) }))) {
+    if (!await ask(t('admin.confirmRole', { name: profile.display_name, role: t(`role.${role}`) }), 'common.confirm')) {
       return;
     }
     setBusy(button, true, t('common.saving'));

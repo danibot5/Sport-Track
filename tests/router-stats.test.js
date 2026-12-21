@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseHash, resolveRoute } from '../src/js/router.js';
-import { bestWeightFor, goalProgress, goalSuggestions, groupByWeek, reachedExerciseGoals, weekDays, workoutLoad } from '../src/js/stats.js';
+import { bestWeightFor, goalProgress, goalSuggestions, groupByWeek, nextPlan, reachedExerciseGoals, weekDays, workoutLoad } from '../src/js/stats.js';
 import { workoutsCsv } from '../src/js/export.js';
 import { formatSeconds } from '../src/js/timer.js';
 import { needsReload, translateError } from '../src/js/errors.js';
@@ -36,6 +36,15 @@ describe('stats', () => {
     { workout_date: '2026-11-08', workout_items: Array(3).fill({}) },
     { workout_date: '2026-10-01', workout_items: Array(1).fill({}) }
   ];
+
+  it('предлага плана, който не е правен най-дълго, и пропуска празните', () => {
+    const item = [{}];
+    const plans = [{ id: 'a', plan_items: item }, { id: 'b', plan_items: item }, { id: 'c', plan_items: [] }];
+    const done = [{ plan_id: 'a', workout_date: '2026-12-18' }, { plan_id: 'b', workout_date: '2026-12-16' }, { plan_id: 'a', workout_date: '2026-12-01' }];
+    expect(nextPlan(plans, done)).toEqual({ plan: plans[1], last: '2026-12-16' });
+    expect(nextPlan([...plans, { id: 'd', plan_items: item }], done).plan.id).toBe('d');
+    expect(nextPlan([plans[2]], done)).toBeNull();
+  });
 
   it('показва обем, а за тренировка без тежест – минути или серии', () => {
     expect(workoutLoad({ workout_items: [{ repetitions: 10, weight_kg: 40 }, { repetitions: 5, weight_kg: 20 }] })).toBe('500 kg');

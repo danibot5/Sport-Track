@@ -7,7 +7,7 @@ import { formatDate, formatNumber, formatShortDate, toIsoDate } from '../format.
 import { t } from '../i18n.js';
 import { muscleFigure } from '../muscles.js';
 import { initPasswordFields, passwordField } from '../passwordField.js';
-import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast, showUserName } from '../ui.js';
+import { ask, escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast, showUserName } from '../ui.js';
 import { validateBodyWeight, validatePasswordChange, validateProfile } from '../validation.js';
 
 function renderWeights(weights) {
@@ -227,7 +227,7 @@ export async function renderProfile({ isCurrent }) {
 
   list.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-delete-weight]');
-    if (!button || !window.confirm(t('profile.confirmDelete'))) {
+    if (!button || !await ask(t('profile.confirmDelete'))) {
       return;
     }
     setBusy(button, true, t('common.deleting'));

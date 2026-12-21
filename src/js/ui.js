@@ -1,5 +1,6 @@
 import { handOff, skeleton } from './handoff.js';
 import { getLang, t } from './i18n.js';
+import { icon } from './icons.js';
 import { logo } from './logo.js';
 import { muscleFigure } from './muscles.js';
 import { keepShape } from './shape.js';
@@ -103,6 +104,56 @@ export function setBusy(button, busy, busyText = t('common.wait')) {
     button.textContent = button.dataset.label ?? button.textContent;
     button.disabled = false;
   }
+}
+
+let menus = 0;
+
+export function moreMenu(items) {
+  menus += 1;
+  const id = `more-${menus}`;
+  return `
+    <button class="btn btn-ghost btn-small more-button" type="button" popovertarget="${id}" aria-label="${t('common.more')}" title="${t('common.more')}">${icon('more')}</button>
+    <div class="more-menu" id="${id}" popover>${items.map(({ label, href, attrs = '', danger }) => href
+      ? `<a class="more-item" href="${href}">${label}</a>`
+      : `<button class="more-item${danger ? ' is-danger' : ''}" type="button" popovertarget="${id}" popovertargetaction="hide" ${attrs}>${label}</button>`).join('')}</div>`;
+}
+
+export function ask(message, action = 'common.delete') {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ask';
+  dialog.innerHTML = `
+    <form method="dialog">
+      <p>${escapeHtml(message)}</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" value="" autofocus>${t('common.cancel')}</button>
+        <button class="btn${action === 'common.delete' ? ' btn-danger-solid' : ''}" value="yes">${t(action)}</button>
+      </div>
+    </form>`;
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      resolve(dialog.returnValue === 'yes');
+      dialog.remove();
+    }, { once: true });
+  });
+}
+
+export function initMenus() {
+  document.addEventListener('beforetoggle', (event) => {
+    const menu = event.target;
+    if (event.newState !== 'open' || !menu.classList?.contains('more-menu')) {
+      return;
+    }
+    const box = document.querySelector(`[popovertarget="${menu.id}"]`).getBoundingClientRect();
+    const up = box.bottom > window.innerHeight * 0.6;
+    menu.style.right = `${Math.max(8, document.documentElement.clientWidth - box.right)}px`;
+    menu.style.top = up ? 'auto' : `${box.bottom + 6}px`;
+    menu.style.bottom = up ? `${window.innerHeight - box.top + 6}px` : 'auto';
+  }, true);
+  window.addEventListener('scroll', () => {
+    document.querySelectorAll('.more-menu:popover-open').forEach((menu) => menu.hidePopover());
+  }, { passive: true });
 }
 
 export function renderError(message) {

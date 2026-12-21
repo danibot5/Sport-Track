@@ -39,7 +39,7 @@ const FRAGMENT = `
   varying vec3 vNormal, vEye;
   void main() {
     vec3 cut = smoothstep(vec3(0.35, 0.35, 0.3), vec3(0.65, 0.65, 0.9), vD.yzw);
-    vec3 hair = body.g > 0.5 ? body * 0.66 : mix(body, vec3(1.0), 0.24);
+    vec3 hair = body * 0.64;
     vec3 color = mix(body, hair, mix(max(cut.x, 0.5 * cut.z), cut.y, female));
     float edge = 0.0;
     float cover, blur;
