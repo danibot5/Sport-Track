@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { fetchExercises, fetchPlans } from '../src/js/api.js';
-import { getLang, localize, setLang, t, tn, TRANSLATIONS, tx } from '../src/js/i18n.js';
+import { getLang, localize, mentions, setLang, steady, t, tn, TRANSLATIONS, tx } from '../src/js/i18n.js';
 import { muscleFigure, MUSCLES, musclesUsed } from '../src/js/muscles.js';
 
 const rows = vi.hoisted(() => ({ current: [] }));
@@ -45,6 +45,13 @@ function usedKeys() {
 }
 
 describe('i18n', () => {
+  it('двойният надпис показва текущия език и пази място за другия', () => {
+    const html = steady('dash.streakNote', { n: 3 });
+    expect(html.startsWith('<span class="steady"><span>' + t('dash.streakNote', { n: 3 }) + '</span>')).toBe(true);
+    expect(html).toContain('<span class="steady-alt" aria-hidden="true">' + TRANSLATIONS.en['dash.streakNote'].replace('{n}', '3') + '</span>');
+    expect(mentions('Седмичен обем 8000 kg', ['Weekly volume', 'седмичен обем'])).toBe(true);
+  });
+
   it('has the same keys in Bulgarian and English', () => {
     expect(Object.keys(TRANSLATIONS.en).sort()).toEqual(Object.keys(TRANSLATIONS.bg).sort());
   });

@@ -3,7 +3,7 @@ import { exerciseSessions, findNewRecords, nextStep, workoutVolume } from '../al
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
 import { addDays, formatDate, formatNumber, formatWeekRange, formatWeekday, parseIsoDate, toIsoDate } from '../format.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, steady } from '../i18n.js';
 import { icon } from '../icons.js';
 import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
@@ -139,9 +139,9 @@ async function renderWorkoutList(isCurrent) {
       <div class="page-head">
         <div>
           <h1>${t('nav.workouts')}</h1>
-          <p>${t('wo.subtitle')}</p>
+          <p>${steady('wo.subtitle')}</p>
         </div>
-        <a class="btn" href="#/workouts/new">${t('wo.new')}</a>
+        <a class="btn" href="#/workouts/new">${steady('wo.new')}</a>
       </div>
       ${listHtml}
     </section>

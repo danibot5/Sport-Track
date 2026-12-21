@@ -36,7 +36,13 @@ export function setTheme(theme) {
   } catch {
     // Без localStorage темата важи само до презареждане.
   }
-  applyTheme(theme);
+  const root = document.documentElement;
+  if (theme === root.dataset.theme || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    applyTheme(theme);
+    return;
+  }
+  root.classList.add('theme-swap');
+  document.startViewTransition(() => applyTheme(theme)).finished.finally(() => root.classList.remove('theme-swap'));
 }
 
 export function themeSwitch() {

@@ -1,5 +1,5 @@
 import { ALGORITHMS, DOC_URL, algoNumber, algorithmCode } from '../algoInspector.js';
-import { t } from '../i18n.js';
+import { t, steady } from '../i18n.js';
 import { escapeHtml, setView } from '../ui.js';
 
 export function renderAlgorithms({ params = [] }) {
@@ -9,7 +9,7 @@ export function renderAlgorithms({ params = [] }) {
       <div class="page-head">
         <div>
           <h1>${t('nav.algorithms')}</h1>
-          <p>${t('algo.pageSubtitle')}</p>
+          <p>${steady('algo.pageSubtitle')}</p>
         </div>
         <button class="btn" type="button" data-algo-toggle role="switch" aria-checked="${document.documentElement.dataset.algorithms === 'on'}">${t('algo.highlight')}</button>
       </div>
@@ -25,13 +25,13 @@ export function renderAlgorithms({ params = [] }) {
             <div class="algo-card-head">
               <span class="algo-number" aria-hidden="true">${algoNumber(id)}</span>
               <div>
-                <h2>${t(`algo.${id}.title`)}</h2>
-                <p class="stat-note">${t('algo.where', { file: `src/js/${entry.file}`, functions: entry.functions.join(', ') })}</p>
+                <h2>${steady(`algo.${id}.title`)}</h2>
+                <p class="stat-note">${steady('algo.where', { file: `src/js/${entry.file}`, functions: entry.functions.join(', ') })}</p>
               </div>
             </div>
-            <p>${t(`algo.${id}.text`)}</p>
-            <p class="algo-formula">${t(`algo.${id}.formula`)}</p>
-            <p><strong>${t('algo.usedIn')}</strong> ${t(`algo.${id}.where`)}</p>
+            <p>${steady(`algo.${id}.text`)}</p>
+            <p class="algo-formula">${steady(`algo.${id}.formula`)}</p>
+            <p><strong>${t('algo.usedIn')}</strong> ${steady(`algo.${id}.where`)}</p>
             <details class="algo-details">
               <summary>${t('algo.showCode')}</summary>
               <pre class="algo-code" tabindex="0" aria-label="${t('algo.code')}"><code>${escapeHtml(algorithmCode(id))}</code></pre>

@@ -3,10 +3,10 @@ import { loadSummary } from '../algorithm.js';
 import { translateError } from '../errors.js';
 import { select } from '../glide.js';
 import { formatDate, formatNumber, toIsoDate } from '../format.js';
-import { t, tn } from '../i18n.js';
+import { bothLangs, mentions, steady, t, tn, txOther } from '../i18n.js';
 import { icon } from '../icons.js';
 import { bestWeightFor, goalCurrentValue, goalProgress, goalSuggestions } from '../stats.js';
-import { ask, escapeHtml, moreMenu, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, setBusy, setFormAlert, setView, showFieldErrors, showToast, steadyText } from '../ui.js';
 import { progressRing } from '../graphics.js';
 import { algo } from '../algoInspector.js';
 import { goalSteps } from '../algoExamples.js';
@@ -50,23 +50,23 @@ export function goalStatus(goal, week, workouts) {
     return { progress, reached: false, text: '' };
   }
   if (current === null) {
-    return { progress, reached: false, text: t('goals.track.custom') };
+    return { progress, reached: false, text: steady('goals.track.custom') };
   }
   const left = Math.round((Number(goal.target_value) - current) * 100) / 100;
   const reached = left <= 0;
   const values = { done: formatNumber(current), value: goalTarget(goal), left: formatNumber(left) };
   if (isWeekly(goal)) {
-    return { progress, reached, text: reached ? t('goals.weekDone', values) : t(current > 0 ? 'goals.weekLeft' : 'goals.weekNone', values) };
+    return { progress, reached, text: steady(reached ? 'goals.weekDone' : current > 0 ? 'goals.weekLeft' : 'goals.weekNone', values) };
   }
   if (reached) {
-    return { progress, reached, text: t('goals.recordDone', values) };
+    return { progress, reached, text: steady('goals.recordDone', values) };
   }
-  return { progress, reached, text: best > 0 ? t('goals.recordLeft', values) : t('goals.recordNone', values) };
+  return { progress, reached, text: steady(best > 0 ? 'goals.recordLeft' : 'goals.recordNone', values) };
 }
 
 export function goalDue(goal) {
   const late = !goal.completed && goal.due_date < toIsoDate(new Date());
-  return late ? t('goals.overdue', { date: formatDate(goal.due_date) }) : t('dash.due', { date: formatDate(goal.due_date) });
+  return steady(late ? 'goals.overdue' : 'dash.due', { date: formatDate(goal.due_date) });
 }
 
 function autoTitle(type, value, exerciseName = '') {
@@ -93,7 +93,7 @@ function renderGoal(goal, { week, workouts, exercises }) {
   const status = goalStatus(goal, week, workouts);
   const exercise = exercises.find((item) => item.id === goal.exercise_id);
   const kind = exercise ? exercise.name : t(`goalType.${goal.goal_type}`);
-  const meta = goal.title.toLowerCase().includes(kind.toLowerCase()) ? [] : [escapeHtml(kind)];
+  const meta = mentions(goal.title, exercise ? [kind, txOther(kind)] : bothLangs(`goalType.${goal.goal_type}`)) ? [] : [escapeHtml(kind)];
   if (goal.completed || goal.goal_type === 'custom') {
     meta.push(t('dash.target', { value: goalTarget(goal) }));
   }
@@ -103,14 +103,14 @@ function renderGoal(goal, { week, workouts, exercises }) {
   const readyThisWeek = status.reached && isWeekly(goal);
   const badge = goal.completed || readyThisWeek ? 'success' : 'primary';
   const badgeText = goal.completed ? t('goals.completed') : readyThisWeek ? t('goals.weekBadge') : t('goals.active');
-  const toggleText = goal.completed ? t('goals.reopen') : isWeekly(goal) ? t('goals.finish') : t('goals.complete');
+  const toggleText = steady(goal.completed ? 'goals.reopen' : isWeekly(goal) ? 'goals.finish' : 'goals.complete');
   const prominent = !goal.completed && (goal.goal_type === 'custom' || (status.reached && !readyThisWeek));
   return `
     <li class="list-item goal-item">
       ${progressRing(status.progress, t('dash.goalProgress'), 64, algo('goalProgress', goalSteps(goal, week, workouts)))}
       <div class="list-item-main">
         <div class="goal-head">
-          <p class="list-item-title">${escapeHtml(goal.title)}</p>
+          <p class="list-item-title">${steadyText(goal.title)}</p>
           <span class="badge badge-${badge}">${badgeText}</span>
         </div>
         ${meta.length ? `<p class="list-item-meta">${meta.join(' · ')}</p>` : ''}
@@ -136,9 +136,9 @@ export async function renderGoals({ isCurrent }) {
       <div class="page-head">
         <div>
           <h1>${t('nav.goals')}</h1>
-          <p>${t('goals.subtitle')}</p>
+          <p>${steady('goals.subtitle')}</p>
         </div>
-        <button class="btn" type="button" data-open-form>${t('goals.new')}</button>
+        <button class="btn" type="button" data-open-form>${steady('goals.new')}</button>
       </div>
 
       <div class="grid grid-two">
