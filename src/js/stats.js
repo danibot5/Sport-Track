@@ -175,3 +175,11 @@ export function nextStepText(step) {
   }
   return { text: step.weight > 0 ? t('next.sameWeight', values) : t('next.reps', values), why: t('next.why.even') };
 }
+
+export function nextPlan(plans, workouts) {
+  const lastDone = (plan) => (workouts ?? []).filter((workout) => workout.plan_id === plan.id).map((workout) => workout.workout_date).sort().at(-1) ?? '';
+  return (plans ?? [])
+    .filter((plan) => plan.plan_items.length > 0)
+    .map((plan) => ({ plan, last: lastDone(plan) }))
+    .sort((a, b) => a.last.localeCompare(b.last))[0] ?? null;
+}

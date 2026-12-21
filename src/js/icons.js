@@ -9,6 +9,7 @@ const PATHS = {
   male: '<circle cx="12" cy="5" r="2.5"/><path d="M7.5 10h9l-1.7 5.5H9.2ZM10 15.5V21M14 15.5V21"/>',
   female: '<circle cx="12" cy="5" r="2.5"/><path d="M10 10h4l3 7H7ZM10 17v4M14 17v4"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  more: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',

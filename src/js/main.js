@@ -1,7 +1,7 @@
 import { isConfigured, supabase } from './supabaseClient.js';
 import { getDisplayName, getProfile, getUser, loadProfile, loadSession, setSessionUser, signOut } from './auth.js';
 import { navigate, resolveRoute } from './router.js';
-import { renderErrorPage, setView, showLoading, showToast, showUserName, switches } from './ui.js';
+import { initMenus, renderErrorPage, setView, showLoading, showToast, showUserName, switches } from './ui.js';
 import { keepShape } from './shape.js';
 import { needsReload, translateError } from './errors.js';
 import { GLIDE_TIME, select } from './glide.js';
@@ -57,7 +57,10 @@ function updateChrome(routeName) {
   nav.querySelector('[data-route="admin"]').hidden = getProfile()?.role !== 'admin';
   const links = [...nav.querySelectorAll('a[data-route], .nav-user-link')];
   const active = links.find((link) => link.hash === `#/${routeName}`);
-  const moved = select(links, active, (link, on) => (on ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
+  const mark = (link, on) => (on ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
+  const moved = select(links, active, mark);
+  const tabs = [...header.querySelectorAll('.tab-bar a[data-route]'), menuToggle];
+  select(tabs, tabs.find((tab) => tab.hash === `#/${routeName}`) ?? menuToggle, mark);
   setTimeout(closeMenu, moved ? GLIDE_TIME * 0.7 : 0);
 }
 
@@ -99,6 +102,19 @@ function bindChrome() {
   menuToggle.addEventListener('click', () => {
     const open = nav.classList.toggle('is-open');
     menuToggle.setAttribute('aria-expanded', String(open));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (nav.classList.contains('is-open') && !nav.contains(event.target) && !menuToggle.contains(event.target)) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+      closeMenu();
+      menuToggle.focus();
+    }
   });
 
   logoutButton.addEventListener('click', async () => {
@@ -173,6 +189,7 @@ async function start() {
   initTheme();
   initFigure();
   initAlgorithms();
+  initMenus();
   import('./figure3d.js').catch((error) => {
     console.warn('3D', error);
     document.documentElement.classList.add('no-3d');
