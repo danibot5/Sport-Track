@@ -62,3 +62,93 @@ export function select(items, active, mark = press) {
   list.forEach((item) => mark(item, item === active));
   return glide(from, active);
 }
+
+export function dragPosition(start, dx, half) {
+  const raw = start + dx / half;
+  if (raw < 0) {
+    return Math.max(raw * 0.2, -0.08);
+  }
+  if (raw > 1) {
+    return Math.min(1 + (raw - 1) * 0.2, 1.08);
+  }
+  return raw - Math.sin(2 * Math.PI * raw) / (4 * Math.PI);
+}
+
+export function initSwitchDrag() {
+  const settles = new WeakMap();
+  let drag = null;
+  let swallow = false;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paint = () => {
+    drag.pos += (drag.goal - drag.pos) * 0.25;
+    const stretch = still() ? 0 : Math.min(Math.abs(drag.goal - drag.pos) * 3, 0.6);
+    const grow = still() ? 1 : 1.06;
+    drag.track.style.setProperty('--x', drag.pos);
+    drag.track.style.setProperty('--sx', grow + stretch);
+    drag.track.style.setProperty('--sy', grow - stretch * 0.3);
+    drag.frame = requestAnimationFrame(paint);
+  };
+  const release = (event) => {
+    if (drag?.id !== event.pointerId) {
+      return;
+    }
+    const { track, buttons, moving, goal, start, frame } = drag;
+    drag = null;
+    if (!moving) {
+      return;
+    }
+    cancelAnimationFrame(frame);
+    const side = event.type === 'pointercancel' ? start : Number(goal >= 0.5);
+    track.classList.remove('dragging');
+    track.style.setProperty('--x', side);
+    track.style.setProperty('--sx', 1);
+    track.style.setProperty('--sy', 1);
+    const target = side ? buttons.at(-1) : buttons[0];
+    if (!target.matches(CURRENT)) {
+      target.click();
+    }
+    swallow = true;
+    setTimeout(() => (swallow = false));
+    settles.set(track, setTimeout(() => {
+      track.classList.add('dragging');
+      track.classList.remove('held');
+      void track.offsetWidth;
+      track.classList.remove('dragging');
+    }, 600));
+  };
+  document.addEventListener('pointerdown', (event) => {
+    const track = event.target.closest('.segmented');
+    if (!track || event.button !== 0) {
+      return;
+    }
+    const buttons = [...track.querySelectorAll('button')];
+    const start = Number(buttons.at(-1).matches(CURRENT));
+    drag = { track, buttons, id: event.pointerId, x: event.clientX, start, pos: start, goal: start, half: (track.clientWidth - 6) / 2, moving: false };
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) {
+      return;
+    }
+    const dx = event.clientX - drag.x;
+    if (!drag.moving) {
+      if (Math.abs(dx) < 5) {
+        return;
+      }
+      drag.moving = true;
+      clearTimeout(settles.get(drag.track));
+      drag.track.setPointerCapture(event.pointerId);
+      drag.track.classList.add('held', 'dragging');
+      paint();
+    }
+    drag.goal = dragPosition(drag.start, dx, drag.half);
+  });
+  document.addEventListener('pointerup', release);
+  document.addEventListener('pointercancel', release);
+  document.addEventListener('click', (event) => {
+    if (swallow) {
+      swallow = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+}

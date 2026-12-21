@@ -22,13 +22,19 @@ export function getTheme() {
   return stored === 'light' || stored === 'dark' ? stored : systemTheme();
 }
 
-export function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+function pressTheme(theme) {
   document.querySelectorAll('[data-theme-pick]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.themePick === theme));
   });
 }
+
+export function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+  pressTheme(theme);
+}
+
+let swaps = 0;
 
 export function setTheme(theme) {
   try {
@@ -41,8 +47,10 @@ export function setTheme(theme) {
     applyTheme(theme);
     return;
   }
+  const swap = ++swaps;
+  pressTheme(theme);
   root.classList.add('theme-swap');
-  document.startViewTransition(() => applyTheme(theme)).finished.finally(() => root.classList.remove('theme-swap'));
+  document.startViewTransition(() => applyTheme(theme)).finished.finally(() => swap === swaps && root.classList.remove('theme-swap'));
 }
 
 export function themeSwitch() {

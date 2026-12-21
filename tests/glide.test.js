@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { glideFrames, select } from '../src/js/glide.js';
+import { dragPosition, glideFrames, select } from '../src/js/glide.js';
 
 const box = (top, left, height = 40, width = 100) => ({ top, left, bottom: top + height, right: left + width });
 const starts = (from, to) => Object.fromEntries(glideFrames(from, to).map(({ edge, start }) => [edge, start]));
@@ -25,5 +25,17 @@ describe('плъзгащо се балонче', () => {
     const buttons = document.querySelectorAll('button');
     expect(select(buttons, buttons[1])).toBe(false);
     expect([...buttons].map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+  });
+});
+
+describe('плъзгане на превключвател', () => {
+  it('следва пръста, лепне към краищата и се разтяга леко навън', () => {
+    expect(dragPosition(0, 0, 100)).toBe(0);
+    expect(dragPosition(0, 50, 100)).toBeCloseTo(0.5);
+    expect(dragPosition(0, 100, 100)).toBeCloseTo(1);
+    expect(dragPosition(0, 10, 100)).toBeLessThan(0.1);
+    expect(dragPosition(1, -50, 100)).toBeCloseTo(0.5);
+    expect(dragPosition(0, -100, 100)).toBe(-0.08);
+    expect(dragPosition(1, 300, 100)).toBe(1.08);
   });
 });
