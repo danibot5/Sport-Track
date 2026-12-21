@@ -38,7 +38,7 @@ describe('смяна на паролата в профила', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    document.body.innerHTML = '<main id="main"></main><div id="toast-region"></div><span id="nav-user-name"></span>';
+    document.body.innerHTML = '<main id="main"></main><div id="toast-region"></div><span id="nav-avatar"></span><span id="nav-user-name"></span>';
     await renderProfile({ isCurrent: () => true });
     form = document.querySelector('#password-form');
   });

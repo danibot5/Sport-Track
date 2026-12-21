@@ -1,8 +1,8 @@
 export default {
-  'lang.switch': 'EN',
-  'lang.switchLabel': 'Switch to English',
-  'theme.toDark': 'Превключи на тъмен режим',
-  'theme.toLight': 'Превключи на светъл режим',
+  'lang.label': 'Език',
+  'theme.label': 'Режим',
+  'theme.light': 'Светъл режим',
+  'theme.dark': 'Тъмен режим',
   'act.bell': 'Напомняния',
   'act.bellNew': 'Напомняния, нови: {n}',
   'act.title': 'Какво следва',

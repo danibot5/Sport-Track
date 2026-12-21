@@ -7,7 +7,7 @@ import { formatDate, formatNumber, formatShortDate, toIsoDate } from '../format.
 import { t } from '../i18n.js';
 import { muscleFigure } from '../muscles.js';
 import { initPasswordFields, passwordField } from '../passwordField.js';
-import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast, showUserName } from '../ui.js';
 import { validateBodyWeight, validatePasswordChange, validateProfile } from '../validation.js';
 
 function renderWeights(weights) {
@@ -167,7 +167,7 @@ export async function renderProfile({ isCurrent }) {
     try {
       await updateProfile(values.displayName);
       await loadProfile();
-      document.getElementById('nav-user-name').textContent = getDisplayName();
+      showUserName(getDisplayName());
       showToast(t('profile.saved'), 'success');
     } catch (error) {
       setFormAlert(profileForm, translateError(error));

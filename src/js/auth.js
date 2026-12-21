@@ -100,7 +100,7 @@ export async function changePassword(currentPassword, newPassword) {
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
   state.user = null;
   state.profile = null;
   if (error) {

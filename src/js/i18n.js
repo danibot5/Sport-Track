@@ -66,6 +66,9 @@ export function translate(root = document) {
   });
   root.querySelectorAll('[data-i18n-label]').forEach((node) => {
     node.setAttribute('aria-label', t(node.dataset.i18nLabel));
+    if (node.title) {
+      node.title = t(node.dataset.i18nLabel);
+    }
   });
 }
 

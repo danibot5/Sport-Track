@@ -4,12 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
-  updateUser: vi.fn()
+  updateUser: vi.fn(),
+  signOut: vi.fn()
 }));
 
 vi.mock('../src/js/supabaseClient.js', () => ({ supabase: { auth } }));
 
-const { changePassword, setSessionUser } = await import('../src/js/auth.js');
+const { changePassword, getUser, setSessionUser, signOut } = await import('../src/js/auth.js');
 const { translateError } = await import('../src/js/errors.js');
 const { validatePasswordChange } = await import('../src/js/validation.js');
 
@@ -81,5 +82,15 @@ describe('changePassword', () => {
     expect(translateError(error)).toMatch(/интернет/i);
     online.mockRestore();
     expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('signOut', () => {
+  it('излиза само от това устройство', async () => {
+    auth.signOut.mockResolvedValue({ error: null });
+    setSessionUser({ id: 'u1' });
+    await signOut();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(getUser()).toBeNull();
   });
 });
