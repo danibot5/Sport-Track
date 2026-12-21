@@ -26,7 +26,7 @@ export function setFigure(figure) {
 
 export function figureSwitch() {
   return `
-    <div class="figure-switch" role="group" aria-label="${t('figure.label')}">
+    <div class="segmented figure-switch" role="group" aria-label="${t('figure.label')}">
       ${FIGURES.map((figure) => `<button type="button" data-figure-pick="${figure}" aria-pressed="${figure === getFigure()}">${icon(figure)}${t(`figure.${figure}`)}</button>`).join('')}
     </div>`;
 }
