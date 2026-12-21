@@ -4,7 +4,7 @@ import { bestWeightFor, goalProgress, goalSuggestions, groupByWeek, nextPlan, re
 import { workoutsCsv } from '../src/js/export.js';
 import { formatSeconds } from '../src/js/timer.js';
 import { needsReload, translateError } from '../src/js/errors.js';
-import { toIsoDate } from '../src/js/format.js';
+import { toIsoDate, labelAlpha } from '../src/js/format.js';
 import { isValidConfig, normalizeSupabaseUrl } from '../src/js/config.js';
 
 const ROUTES = ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress'];
@@ -186,5 +186,17 @@ describe('пръстени и мини графики', async () => {
     expect(trendValues([{ bestOneRepMax: 50, maxReps: 8 }, { bestOneRepMax: 53, maxReps: 8 }])).toEqual([50, 53]);
     expect(trendValues([{ bestOneRepMax: 0, maxReps: 10 }, { bestOneRepMax: 0, maxReps: 12 }])).toEqual([10, 12]);
     expect(trendValues([{ bestOneRepMax: 0, maxReps: 0, minutes: 20 }, { bestOneRepMax: 0, maxReps: 0, minutes: 25 }])).toEqual([20, 25]);
+  });
+});
+
+describe('дати под 3D графиката', () => {
+  it('скрива всяка втора дата плавно, а последната остава винаги', () => {
+    const roomy = () => 1;
+    expect([0, 1, 2, 3, 4].map((fromEnd) => labelAlpha(fromEnd, roomy))).toEqual([1, 1, 1, 1, 1]);
+    const cramped = (every) => every * 0.6;
+    expect([0, 1, 2, 3, 4, 6].map((fromEnd) => labelAlpha(fromEnd, cramped))).toEqual([1, 0, 1, 0, 1, 1]);
+    const half = labelAlpha(1, () => 0.925);
+    expect(half).toBeGreaterThan(0.4);
+    expect(half).toBeLessThan(0.6);
   });
 });

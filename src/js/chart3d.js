@@ -1,6 +1,6 @@
 import { AmbientLight, BoxGeometry, BufferGeometry, DirectionalLight, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { formatNumber } from './format.js';
+import { formatNumber, labelAlpha } from './format.js';
 import { calm, Stage, wake } from './stage3d.js';
 
 const PITCH = 0.2;
@@ -187,12 +187,14 @@ class BarChart3d extends Stage {
     const feet = this.bars.map((bar) => this.place(bar.position.x, 0, front));
     const [dx, dy] = feet.length > 1 ? [Math.abs(feet[1][0] - feet[0][0]), Math.abs(feet[1][1] - feet[0][1])] : [width, height];
     const room = Math.max(...labels.map((label) => context.measureText(label).width)) + 8;
-    const every = labels.findIndex((_, index) => (index + 1) * dx >= room || (index + 1) * dy >= 14) + 1 || labels.length;
+    const fit = (every) => Math.max(every * dx / room, every * dy / 14);
     feet.forEach(([x, y], index) => {
-      if ((labels.length - 1 - index) % every === 0) {
+      context.globalAlpha = labelAlpha(labels.length - 1 - index, fit);
+      if (context.globalAlpha > 0) {
         context.fillText(labels[index], x, y + 16);
       }
     });
+    context.globalAlpha = 1;
 
     const heads = this.bars.map((bar) => this.place(bar.position.x, bar.tall * this.eased, 0));
     const peak = values.indexOf(Math.max(...values));
@@ -200,12 +202,14 @@ class BarChart3d extends Stage {
     if (this.active < 0) {
       context.fillStyle = ink.text;
       const widest = Math.max(...values.map((value) => context.measureText(formatNumber(value)).width)) + 8;
+      const apart = (index) => Math.min(1, Math.max(0, (Math.abs(heads[index][0] - heads[peak][0]) / widest - 0.85) / 0.15));
       values.forEach((value, index) => {
-        const clear = dx >= widest || index === peak || (index === values.length - 1 && Math.abs(heads[index][0] - heads[peak][0]) >= widest);
-        if (value > 0 && clear) {
+        context.globalAlpha = index === peak ? 1 : Math.min(labelAlpha(values.length - 1 - index, (every) => every * dx / widest), apart(index));
+        if (value > 0 && context.globalAlpha > 0) {
           context.fillText(formatNumber(value), heads[index][0], heads[index][1] - 12);
         }
       });
+      context.globalAlpha = 1;
       return;
     }
     const text = `${labels[this.active]}: ${formatNumber(values[this.active])} ${unit}`;

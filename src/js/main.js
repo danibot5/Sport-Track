@@ -4,7 +4,7 @@ import { navigate, resolveRoute } from './router.js';
 import { initMenus, renderErrorPage, setView, showLoading, showToast, showUserName, switches } from './ui.js';
 import { keepShape } from './shape.js';
 import { needsReload, translateError } from './errors.js';
-import { GLIDE_TIME, select } from './glide.js';
+import { GLIDE_TIME, initSwitchDrag, select } from './glide.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { initActivity, refreshActivity } from './activity.js';
 import { initFigure } from './figure.js';
@@ -194,6 +194,7 @@ async function start() {
   translate();
   initTheme();
   initFigure();
+  initSwitchDrag();
   initAlgorithms();
   initMenus();
   import('./figure3d.js').catch((error) => {

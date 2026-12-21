@@ -34,6 +34,14 @@ export function formatShortDate(value) {
   return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
+export function labelAlpha(fromEnd, fit) {
+  if (fromEnd === 0) {
+    return 1;
+  }
+  const every = fromEnd & -fromEnd;
+  return Math.min(1, Math.max(0, (fit(every) - 0.85) / 0.15));
+}
+
 export function formatNumber(value) {
   return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(Number(value) || 0);
 }
