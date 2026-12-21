@@ -3,7 +3,7 @@ import { loadSummary, muscleLevel, muscleLoad, weekStreak } from '../algorithm.j
 import { getDisplayName } from '../auth.js';
 import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { setCount, weekDays, workoutLoad } from '../stats.js';
+import { setCount, weekDays, weeklyTarget, workoutLoad } from '../stats.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
 import { countUp, progressRing } from '../graphics.js';
@@ -175,8 +175,7 @@ export async function renderDashboard({ isCurrent }) {
   const load = loadSummary(workouts);
   const activeGoals = goals.filter((goal) => !goal.completed);
   const mainGoal = activeGoals.find((goal) => goal.goal_type !== 'custom') ?? activeGoals[0];
-  const weeklyGoal = activeGoals.find((goal) => goal.goal_type === 'workouts_per_week');
-  const target = Math.max(1, Math.floor(Number(weeklyGoal?.target_value)) || 1);
+  const target = weeklyTarget(goals);
   const streak = weekStreak(workouts, target);
   const counts = muscleLoad(workouts, Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.muscles ?? []])));
 

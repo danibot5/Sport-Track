@@ -2,8 +2,10 @@ import { deleteBodyWeight, fetchBodyWeights, fetchExercises, fetchWorkouts, save
 import { changePassword, getDisplayName, loadProfile } from '../auth.js';
 import { translateError } from '../errors.js';
 import { downloadText, workoutsCsv } from '../export.js';
+import { figureSwitch } from '../figure.js';
 import { formatDate, formatNumber, formatShortDate, toIsoDate } from '../format.js';
 import { t } from '../i18n.js';
+import { muscleFigure } from '../muscles.js';
 import { initPasswordFields, passwordField } from '../passwordField.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateBodyWeight, validatePasswordChange, validateProfile } from '../validation.js';
@@ -58,19 +60,30 @@ export async function renderProfile({ isCurrent }) {
       </div>
 
       <div class="grid grid-two">
-        <div class="card">
-          <div class="card-head"><h2>${t('profile.nameTitle')}</h2></div>
-          <form class="form" id="profile-form" novalidate>
-            <div class="alert" role="alert"></div>
-            <div class="field">
-              <label for="profile-name">${t('register.name')}</label>
-              <input id="profile-name" name="displayName" type="text" maxlength="50" required value="${escapeHtml(getDisplayName())}">
-              <p class="field-error" data-error-for="displayName"></p>
+        <div class="dash-side">
+          <div class="card">
+            <div class="card-head"><h2>${t('profile.nameTitle')}</h2></div>
+            <form class="form" id="profile-form" novalidate>
+              <div class="alert" role="alert"></div>
+              <div class="field">
+                <label for="profile-name">${t('register.name')}</label>
+                <input id="profile-name" name="displayName" type="text" maxlength="50" required value="${escapeHtml(getDisplayName())}">
+                <p class="field-error" data-error-for="displayName"></p>
+              </div>
+              <div class="form-actions">
+                <button class="btn" type="submit">${t('common.saveChanges')}</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card figure-card">
+            <div>
+              <div class="card-head"><h2>${t('figure.title')}</h2></div>
+              <p class="stat-note">${t('figure.text')}</p>
+              ${figureSwitch()}
             </div>
-            <div class="form-actions">
-              <button class="btn" type="submit">${t('common.saveChanges')}</button>
-            </div>
-          </form>
+            ${muscleFigure()}
+          </div>
         </div>
 
         <div class="card">

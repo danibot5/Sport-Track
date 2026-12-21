@@ -1,12 +1,8 @@
-import { ALGORITHMS, DOC_URL, algoNumber, algorithmCode, loadSources } from '../algoInspector.js';
+import { ALGORITHMS, DOC_URL, algoNumber, algorithmCode } from '../algoInspector.js';
 import { t } from '../i18n.js';
 import { escapeHtml, setView } from '../ui.js';
 
-export async function renderAlgorithms({ params = [], isCurrent }) {
-  const sources = await loadSources();
-  if (!isCurrent()) {
-    return;
-  }
+export function renderAlgorithms({ params = [] }) {
   const ids = Object.keys(ALGORITHMS);
   setView(`
     <section>
@@ -38,7 +34,7 @@ export async function renderAlgorithms({ params = [], isCurrent }) {
             <p><strong>${t('algo.usedIn')}</strong> ${t(`algo.${id}.where`)}</p>
             <details class="algo-details">
               <summary>${t('algo.showCode')}</summary>
-              <pre class="algo-code" tabindex="0" aria-label="${t('algo.code')}"><code>${escapeHtml(algorithmCode(id, sources))}</code></pre>
+              <pre class="algo-code" tabindex="0" aria-label="${t('algo.code')}"><code>${escapeHtml(algorithmCode(id))}</code></pre>
             </details>
           </article>`;
       }).join('')}

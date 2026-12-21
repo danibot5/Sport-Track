@@ -6,6 +6,7 @@ import { recordSteps } from '../algoExamples.js';
 import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
 import { categoryName, getCategories } from '../categories.js';
+import { figureSwitch } from '../figure.js';
 import { getLocale, t } from '../i18n.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
 import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
@@ -18,6 +19,12 @@ let search = '';
 let muscleFilter = null;
 let editingId = null;
 let formOpen = false;
+
+export function filterByMuscle(name) {
+  muscleFilter = name;
+  filter = 'all';
+  search = '';
+}
 
 window.addEventListener('hashchange', () => {
   editingId = null;
@@ -53,6 +60,7 @@ function applyFilter(exercises) {
 
 function renderMuscleFilter() {
   return `
+    ${figureSwitch()}
     ${muscleFigure(muscleFilter ? [muscleFilter] : [], {}, true)}
     <p class="muscle-filter-state">
       ${muscleFilter

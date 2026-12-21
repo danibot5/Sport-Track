@@ -1,24 +1,32 @@
 import { BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer } from 'three';
+import { getFigure, setFigure } from './figure.js';
+import { t } from './i18n.js';
 import { MUSCLES } from './muscles.js';
-import { restyle, Stage } from './stage3d.js';
+import { calm, restyle, Stage } from './stage3d.js';
+import { showToast } from './ui.js';
+import femaleSmallUrl from '../models/body-female-small.bin?url';
+import femaleUrl from '../models/body-female.bin?url';
 import smallUrl from '../models/body-small.bin?url';
 import modelUrl from '../models/body.bin?url';
 
 const SMALL_WIDTH = 100;
 const PULSE_SECONDS = 1.8;
+const CHANGE_MS = 700;
 
 const CHANNELS = ['x', 'y', 'z', 'w'];
 
 const FINGER = [0, 8, 16].flatMap((reach) => Array.from({ length: reach ? 8 : 1 }, (_, step) => [Math.cos(step * Math.PI / 4) * reach, Math.sin(step * Math.PI / 4) * reach]));
 
 const VERTEX = `
+  uniform float female;
+  attribute vec3 femalePosition, femaleNormal;
   attribute vec4 muscleA, muscleB, muscleC, muscleD;
   varying vec4 vA, vB, vC, vD;
   varying vec3 vNormal, vEye;
   void main() {
     vA = muscleA; vB = muscleB; vC = muscleC; vD = muscleD;
-    vec4 eye = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalMatrix * normal;
+    vec4 eye = modelViewMatrix * vec4(mix(position, femalePosition, female), 1.0);
+    vNormal = normalMatrix * mix(normal, femaleNormal, female);
     vEye = -eye.xyz;
     gl_Position = projectionMatrix * eye;
   }`;
@@ -49,12 +57,16 @@ const FRAGMENT = `
     gl_FragColor = vec4(color, 1.0);
   }`;
 
-async function loadGeometry(url) {
+async function loadModel(url) {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Model ${response.status}`);
   }
-  const buffer = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+async function loadGeometry(url) {
+  const buffer = await loadModel(url);
   const [vertices, indices] = new Uint32Array(buffer, 0, 2);
   const geometry = new BufferGeometry();
   let offset = 8;
@@ -90,13 +102,52 @@ function parseColor(text) {
 }
 
 const [full, small] = await Promise.all([modelUrl, smallUrl].map(loadGeometry));
+const change = { from: 0, to: 0, start: -Infinity };
+
+async function addFemale(geometry, url) {
+  if (geometry.userData.female) {
+    return;
+  }
+  const buffer = await loadModel(url);
+  const vertices = geometry.getAttribute('position').count;
+  const position = new BufferAttribute(new Int16Array(buffer, 0, vertices * 4), 4, true);
+  const normal = new BufferAttribute(new Int8Array(buffer, vertices * 8, vertices * 4), 4, true);
+  geometry.setAttribute('femalePosition', position);
+  geometry.setAttribute('femaleNormal', normal);
+  geometry.userData.female = new BufferGeometry().setAttribute('position', position).setIndex(geometry.index);
+}
+
+function femaleShare() {
+  const part = Math.min((performance.now() - change.start) / CHANGE_MS, 1);
+  return change.from + (change.to - change.from) * part * part * (3 - 2 * part);
+}
+
+async function followFigure(smooth) {
+  try {
+    if (getFigure() === 'female') {
+      await Promise.all([addFemale(full, femaleUrl), addFemale(small, femaleSmallUrl)]);
+    }
+  } catch (error) {
+    console.warn('3D', error);
+    showToast(t('figure.failed'), 'error');
+    setFigure('male');
+  }
+  const to = Number(getFigure() === 'female');
+  if (to !== change.to) {
+    Object.assign(change, { from: femaleShare(), to, start: smooth ? performance.now() : -Infinity });
+    restyle();
+  }
+}
+
+await followFigure(false);
+new MutationObserver(() => followFigure(!calm.matches)).observe(document.documentElement, { attributeFilter: ['data-figure'] });
 const renderer = new WebGLRenderer({ alpha: true, antialias: true });
 renderer.autoClear = false;
 renderer.setClearColor(0x000000, 0);
 const material = new ShaderMaterial({
   vertexShader: VERTEX,
   fragmentShader: FRAGMENT,
-  uniforms: { body: { value: new Vector3() }, colors: { value: MUSCLES.map(() => new Vector3()) } }
+  uniforms: { female: { value: 0 }, body: { value: new Vector3() }, colors: { value: MUSCLES.map(() => new Vector3()) } }
 });
 const figure = new Mesh(full, material);
 const scene = new Scene();
@@ -171,7 +222,7 @@ class MuscleMap extends Stage {
 
   advance(seconds) {
     super.advance(seconds);
-    this.stale ||= this.pulsing;
+    this.stale ||= this.pulsing || this.female !== femaleShare();
     if (this.drift) {
       this.hover(null);
     }
@@ -212,6 +263,8 @@ class MuscleMap extends Stage {
     this.stale = false;
     const { x, y } = placeOnSheet(this.canvas);
     const glow = (1 - Math.cos(performance.now() / 1000 / PULSE_SECONDS * 2 * Math.PI)) / 2;
+    this.female = femaleShare();
+    material.uniforms.female.value = this.female;
     material.uniforms.body.value.copy(this.colors[0]);
     material.uniforms.colors.value.forEach((color, index) => color.lerpVectors(this.colors[index + 1], this.lit[index + 1], this.pulsing ? glow : 0));
     this.aim(0);
@@ -237,6 +290,7 @@ class MuscleMap extends Stage {
     this.aim(side);
     pointer.set((x - side) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
     raycaster.setFromCamera(pointer, camera);
+    figure.geometry = change.to ? this.geometry.userData.female : this.geometry;
     const found = raycaster.intersectObject(figure, false)[0];
     if (!found) {
       return null;
@@ -288,6 +342,7 @@ class MuscleMap extends Stage {
 ['pointerover', 'focusin', 'focusout', 'change', 'click', 'reset'].forEach((type) => document.addEventListener(type, restyle));
 
 renderer.domElement.addEventListener('webglcontextlost', () => {
+  document.documentElement.classList.add('no-3d');
   document.querySelectorAll('muscle-map').forEach((map) => {
     map.classList.remove('is-3d');
     map.retire();

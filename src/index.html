@@ -27,6 +27,10 @@
         <img src="favicon.svg" alt="" width="28" height="28">
         <span>SportTrack</span>
       </a>
+      <button class="bell" id="activity-bell" type="button" popovertarget="activity-panel" aria-label="Напомняния" data-i18n-label="act.bell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10Z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>
+        <span class="bell-count" aria-hidden="true"></span>
+      </button>
       <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Меню" data-i18n-label="nav.menu" aria-expanded="false" aria-controls="main-nav">
         <span class="menu-toggle-bar"></span>
       </button>
@@ -65,6 +69,8 @@
       <span class="visually-hidden" data-i18n="common.loading">Зареждане…</span>
     </div>
   </main>
+
+  <aside class="activity-panel" id="activity-panel" popover aria-labelledby="activity-title"></aside>
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
