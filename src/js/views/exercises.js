@@ -8,9 +8,9 @@ import { translateError } from '../errors.js';
 import { select } from '../glide.js';
 import { categoryName, getCategories } from '../categories.js';
 import { figureSwitch } from '../figure.js';
-import { getLocale, t } from '../i18n.js';
+import { getLocale, steady, t, TRANSLATIONS } from '../i18n.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
-import { ask, escapeHtml, moreMenu, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, setBusy, setFormAlert, setView, showFieldErrors, showToast, steadyText } from '../ui.js';
 import { validateExercise } from '../validation.js';
 import { adminTabs } from './adminTabs.js';
 import { renderExerciseDetail } from './exercise.js';
@@ -66,7 +66,7 @@ function renderMuscleFilter() {
     <p class="muscle-filter-state">
       ${muscleFilter
         ? `<strong>${t(`muscle.${muscleFilter}`)}</strong> <button class="btn btn-ghost btn-small" type="button" data-clear-muscle>${t('ex.clearMuscle')}</button>`
-        : t('ex.pickMuscle')}
+        : steady('ex.pickMuscle')}
     </p>`;
 }
 
@@ -82,11 +82,11 @@ function renderList(exercises, workouts, ownerId) {
         <li class="list-item exercise-item">
           ${muscleFigure(muscles)}
           <div class="list-item-main">
-            <a class="list-item-title" href="#/exercises/${exercise.id}">${escapeHtml(exercise.name)}</a>
+            <a class="list-item-title" href="#/exercises/${exercise.id}">${steadyText(exercise.name)}</a>
             <p class="list-item-meta">
               ${escapeHtml(categoryName(exercise.category))} · ${exercise.uses_weight ? t('ex.withWeight') : t('ex.noWeight')}
             </p>
-            ${muscles.length ? `<p class="list-item-meta">${t('ex.muscles', { list: muscles.map((muscle) => t(`muscle.${muscle}`)).join(', ') })}</p>` : ''}
+            ${muscles.length ? `<p class="list-item-meta">${steady('ex.muscles', (lang) => ({ list: muscles.map((muscle) => TRANSLATIONS[lang][`muscle.${muscle}`]).join(', ') }))}</p>` : ''}
           </div>
           ${(() => {
             const sessions = exerciseSessions(workouts, exercise.id);
@@ -98,7 +98,7 @@ function renderList(exercises, workouts, ownerId) {
                 { label: t('common.edit'), attrs: `data-edit="${exercise.id}"` },
                 { label: t('common.delete'), attrs: `data-delete="${exercise.id}" data-name="${escapeHtml(exercise.name)}"`, danger: true }
               ])}</div>`
-            : `<span class="badge">${t('ex.shared')}</span>`}
+            : `<span class="badge">${steady('ex.shared')}</span>`}
         </li>`;
       }).join('')}
     </ul>`;
@@ -129,9 +129,9 @@ export async function renderExercises({ params = [], isCurrent, shared = false }
       <div class="page-head">
         <div>
           <h1>${t(shared ? 'admin.tab.exercises' : 'nav.exercises')}</h1>
-          <p>${t(shared ? 'admin.exercisesText' : 'ex.subtitle')}</p>
+          <p>${steady(shared ? 'admin.exercisesText' : 'ex.subtitle')}</p>
         </div>
-        <button class="btn" type="button" data-open-form>${t('ex.new')}</button>
+        <button class="btn" type="button" data-open-form>${steady('ex.new')}</button>
       </div>
 
       <div class="grid grid-two">

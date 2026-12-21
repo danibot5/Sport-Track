@@ -2,10 +2,10 @@ import { fetchExercises, fetchGoals, fetchPlans, fetchWorkouts } from '../api.js
 import { loadSummary, muscleLevel, muscleLoad, weekStreak } from '../algorithm.js';
 import { getDisplayName } from '../auth.js';
 import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../format.js';
-import { t, tn } from '../i18n.js';
+import { bothLangs, mentions, steady, t, tn } from '../i18n.js';
 import { nextPlan, setCount, weekDays, weeklyTarget, workoutLoad } from '../stats.js';
 import { muscleFigure, MUSCLES, musclesUsed } from '../muscles.js';
-import { escapeHtml, setView } from '../ui.js';
+import { escapeHtml, setView, steadyText } from '../ui.js';
 import { countUp, progressRing } from '../graphics.js';
 import { icon } from '../icons.js';
 import { algo } from '../algoInspector.js';
@@ -14,10 +14,10 @@ import { goalDue, goalStatus } from './goals.js';
 
 function loadNote({ change, trend, previous, baseline }) {
   if (trend === 'none' && previous.volume > 0) {
-    return t('load.early', { previous: formatNumber(previous.volume) });
+    return steady('load.early', { previous: formatNumber(previous.volume) });
   }
   const arrow = trend === 'up' || trend === 'down' ? icon(trend) : '';
-  return arrow + t(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(baseline.volume) });
+  return arrow + steady(`load.${trend}`, { percent: formatNumber(Math.abs(change ?? 0)), previous: formatNumber(baseline.volume) });
 }
 
 function renderDay(day, exercises) {
@@ -84,8 +84,8 @@ function renderGoalCard(goal, week, workouts) {
       <div class="goal-ring-row">
         ${progressRing(progress, t('dash.goalProgress'), 88, algo('goalProgress', goalSteps(goal, week, workouts)))}
         <div>
-          <p class="goal-title">${escapeHtml(goal.title)}</p>
-          ${goal.title.toLowerCase().includes(t(`goalType.${goal.goal_type}`).toLowerCase()) ? '' : `<span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>`}
+          <p class="goal-title">${steadyText(goal.title)}</p>
+          ${mentions(goal.title, bothLangs(`goalType.${goal.goal_type}`)) ? '' : `<span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>`}
           <p class="stat-note">${text}</p>
           ${goal.due_date ? `<p class="stat-note">${goalDue(goal)}</p>` : ''}
         </div>
@@ -100,10 +100,10 @@ function renderPlansCard(plans) {
     : ready.map((plan) => `
       <div class="plan-start">
         <div class="list-item-main">
-          <a href="#/plans/${plan.id}">${escapeHtml(plan.name)}</a>
+          <a href="#/plans/${plan.id}">${steadyText(plan.name)}</a>
           <p class="list-item-meta">${tn('plural.exercises', plan.plan_items.length)}</p>
         </div>
-        <a class="btn btn-ghost btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>
+        <a class="btn btn-ghost btn-small" href="#/workouts/new/${plan.id}">${steady('plans.start')}</a>
       </div>`).join('');
   return `
     <div class="card">
@@ -124,22 +124,22 @@ function renderToday(today, plans, workouts, previous) {
   const main = done
     ? `
       <h2 class="today-label">${t('today.done')}</h2>
-      <p class="today-name"><a href="#/workouts/${done.id}">${escapeHtml(done.title)}</a></p>
+      <p class="today-name"><a href="#/workouts/${done.id}">${steadyText(done.title)}</a></p>
       <p class="stat-note">${tn('plural.sets', setCount(done))}, ${workoutLoad(done)}</p>
       <p class="stat-note">${t('today.doneText')}</p>`
     : `
       <h2 class="today-label">${t('today.title')}</h2>
-      <p class="today-name"><a href="#/plans/${next.plan.id}">${escapeHtml(next.plan.name)}</a></p>
+      <p class="today-name"><a href="#/plans/${next.plan.id}">${steadyText(next.plan.name)}</a></p>
       <p class="stat-note">${tn('plural.exercises', next.plan.plan_items.length)} · ${next.last ? t('today.last', { date: formatDate(next.last) }) : t('today.never')}</p>
-      <p class="stat-note">${t('today.why')}</p>
-      <div class="card-actions"><a class="btn" href="#/workouts/new/${next.plan.id}">${t('plans.start')}</a></div>`;
+      <p class="stat-note">${steady('today.why')}</p>
+      <div class="card-actions"><a class="btn" href="#/workouts/new/${next.plan.id}">${steady('plans.start')}</a></div>`;
   const muscles = done ? musclesUsed(done.workout_items) : musclesUsed(next.plan.plan_items);
   return `
     <div class="card today-card">
       <div class="today-main">${main}</div>
       <div class="today-figure">${muscleFigure(muscles)}</div>
       <div class="today-week">
-        <h3>${t('today.lastWeek')}</h3>
+        <h3>${steady('today.lastWeek')}</h3>
         <ul>
           <li>${tn('plural.workouts', previous.workouts)}</li>
           <li>${formatNumber(previous.volume)} kg</li>
@@ -190,7 +190,7 @@ function renderRecentWorkouts(workouts) {
         <li>
           <a class="list-item list-link" href="#/workouts/${workout.id}">
             <div class="list-item-main">
-              <p class="list-item-title">${escapeHtml(workout.title)}</p>
+              <p class="list-item-title">${steadyText(workout.title)}</p>
               <p class="list-item-meta">${formatDate(workout.workout_date)}, ${tn('plural.sets', setCount(workout))}</p>
             </div>
             <span class="log-volume">${workoutLoad(workout)}</span>
@@ -234,29 +234,29 @@ export async function renderDashboard({ isCurrent }) {
         <div class="week-strip">${days.map((day) => renderDay(day, exercises)).join('')}</div>
         <div class="scoreboard">
           <a class="score" href="#/workouts"${algo('streak', streakSteps(workouts, target, streak))}>
-            <span class="score-label">${t('dash.workoutsWeek')}</span>
+            <span class="score-label">${steady('dash.workoutsWeek')}</span>
             <span class="score-value" data-count="${load.current.workouts}">${load.current.workouts}</span>
-            <span class="score-note">${t('dash.streakNote', { n: streak })}</span>
+            <span class="score-note">${steady('dash.streakNote', { n: streak })}</span>
           </a>
           <a class="score" href="#/progress"${algo('weeklyLoad', changeSteps(load))}>
-            <span class="score-label">${t('dash.volumeWeek')}</span>
+            <span class="score-label">${steady('dash.volumeWeek')}</span>
             <span class="score-value" data-count="${load.current.volume}">${formatNumber(load.current.volume)} <small>kg</small></span>
             <span class="score-note">${loadNote(load)}</span>
           </a>
           <a class="score" href="#/progress">
-            <span class="score-label">${t('dash.setsWeek')}</span>
+            <span class="score-label">${steady('dash.setsWeek')}</span>
             <span class="score-value" data-count="${load.current.sets}">${load.current.sets}</span>
-            <span class="score-note">${t('dash.minutesNote', { n: formatNumber(load.current.minutes) })}</span>
+            <span class="score-note">${steady('dash.minutesNote', { n: formatNumber(load.current.minutes) })}</span>
           </a>
           <a class="score" href="#/goals">
-            <span class="score-label">${t('dash.activeGoals')}</span>
+            <span class="score-label">${steady('dash.activeGoals')}</span>
             <span class="score-value" data-count="${activeGoals.length}">${activeGoals.length}</span>
-            <span class="score-note">${t('dash.doneNote', { n: goals.length - activeGoals.length })}</span>
+            <span class="score-note">${steady('dash.doneNote', { n: goals.length - activeGoals.length })}</span>
           </a>
         </div>
         <details class="explain">
           <summary>${t('explain.numbers')}</summary>
-          <p>${t('dash.explain')}</p>
+          <p>${steady('dash.explain')}</p>
         </details>
       </div>
 

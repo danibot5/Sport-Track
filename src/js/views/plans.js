@@ -3,11 +3,11 @@ import { workoutLoad } from '../stats.js';
 import { translateError } from '../errors.js';
 import { exerciseOptions, numberField, readRows, renumberRows, showRowErrors, uid } from '../formRows.js';
 import { formatDate, formatNumber } from '../format.js';
-import { t, tn } from '../i18n.js';
+import { steady, steadyN, t, tn } from '../i18n.js';
 import { icon } from '../icons.js';
 import { muscleCard, muscleFigure, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
-import { ask, escapeHtml, moreMenu, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast, steadyText } from '../ui.js';
 import { MAX_PLAN_ITEMS, validatePlan } from '../validation.js';
 import { adminTabs } from './adminTabs.js';
 
@@ -52,7 +52,7 @@ function renderTemplates(templates) {
     <div class="page-head templates-head">
       <div>
         <h2>${t('plans.templates')}</h2>
-        <p>${t('plans.templatesText')}</p>
+        <p>${steady('plans.templatesText')}</p>
       </div>
     </div>
     <div class="grid grid-two">
@@ -62,7 +62,7 @@ function renderTemplates(templates) {
             <h2>${escapeHtml(template.name)}</h2>
             <span class="badge">${t('plans.template')}</span>
           </div>
-          ${template.description ? `<p>${escapeHtml(template.description)}</p>` : ''}
+          ${template.description ? `<p>${steadyText(template.description)}</p>` : ''}
           ${renderPlanItems(template)}
           <div class="item-actions card-actions">
             <button class="btn btn-small" type="button" data-copy="${template.id}">${t('plans.copyTemplate')}</button>
@@ -79,19 +79,19 @@ async function renderPlanList(isCurrent, shared) {
   }
 
   const content = plans.length === 0
-    ? renderEmpty(t(shared ? 'admin.noTemplates' : 'plans.empty'), `<a class="btn" href="#/${base}/new">${t(shared ? 'admin.newTemplate' : 'plans.new')}</a>`)
+    ? renderEmpty(t(shared ? 'admin.noTemplates' : 'plans.empty'), `<a class="btn" href="#/${base}/new">${steady(shared ? 'admin.newTemplate' : 'plans.new')}</a>`)
     : `
       <div class="grid grid-two">
         ${plans.map((plan) => `
           <article class="card plan-card">
             <div class="card-head">
-              <h2><a href="#/${base}/${plan.id}${shared ? '/edit' : ''}">${escapeHtml(plan.name)}</a></h2>
-              <span class="badge badge-primary">${tn('plural.exercises', plan.plan_items.length)}</span>
+              <h2><a href="#/${base}/${plan.id}${shared ? '/edit' : ''}">${steadyText(plan.name)}</a></h2>
+              <span class="badge badge-primary">${steadyN('plural.exercises', plan.plan_items.length)}</span>
             </div>
-            ${plan.description ? `<p>${escapeHtml(plan.description)}</p>` : ''}
+            ${plan.description ? `<p>${steadyText(plan.description)}</p>` : ''}
             ${renderPlanItems(plan)}
             <div class="item-actions card-actions">
-              ${plan.plan_items.length > 0 && !shared ? `<a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
+              ${plan.plan_items.length > 0 && !shared ? `<a class="btn btn-small" href="#/workouts/new/${plan.id}">${steady('plans.start')}</a>` : ''}
               ${plan.plan_items.length > 0 && !shared ? '' : `<a class="btn btn-ghost btn-small" href="#/${base}/${plan.id}/edit">${t('common.edit')}</a>`}
               ${moreMenu([
                 ...(plan.plan_items.length > 0 && !shared ? [{ label: t('common.edit'), href: `#/${base}/${plan.id}/edit` }] : []),
@@ -107,7 +107,7 @@ async function renderPlanList(isCurrent, shared) {
       <div class="page-head">
         <div>
           <h1>${t(shared ? 'admin.tab.templates' : 'nav.plans')}</h1>
-          <p>${t(shared ? 'admin.templatesText' : 'plans.subtitle')}</p>
+          <p>${steady(shared ? 'admin.templatesText' : 'plans.subtitle')}</p>
         </div>
         <a class="btn" href="#/${base}/new">${t(shared ? 'admin.newTemplate' : 'plans.new')}</a>
       </div>
@@ -175,10 +175,10 @@ async function renderPlanDetail(id, isCurrent) {
       <div class="page-head">
         <div>
           <h1>${escapeHtml(plan.name)}</h1>
-          ${plan.description ? `<p>${escapeHtml(plan.description)}</p>` : ''}
+          ${plan.description ? `<p>${steadyText(plan.description)}</p>` : ''}
         </div>
         <div class="item-actions">
-          ${plan.plan_items.length > 0 ? `<a class="btn" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
+          ${plan.plan_items.length > 0 ? `<a class="btn" href="#/workouts/new/${plan.id}">${steady('plans.start')}</a>` : ''}
           <a class="btn btn-ghost" href="#/plans/${plan.id}/edit">${t('common.edit')}</a>
         </div>
       </div>
@@ -187,7 +187,7 @@ async function renderPlanDetail(id, isCurrent) {
           <div class="card">
             <div class="card-head">
               <h2>${t('nav.exercises')}</h2>
-              <span class="badge badge-primary">${tn('plural.exercises', plan.plan_items.length)}</span>
+              <span class="badge badge-primary">${steadyN('plural.exercises', plan.plan_items.length)}</span>
             </div>
             ${plan.plan_items.length === 0
               ? `<p class="empty">${t('plans.noItems')}</p>`
@@ -212,7 +212,7 @@ async function renderPlanDetail(id, isCurrent) {
                     <li>
                       <a class="list-item list-link" href="#/workouts/${workout.id}">
                         <div class="list-item-main">
-                          <p class="list-item-title">${escapeHtml(workout.title)}</p>
+                          <p class="list-item-title">${steadyText(workout.title)}</p>
                           <p class="list-item-meta">${formatDate(workout.workout_date)}</p>
                         </div>
                         <span class="log-volume">${workoutLoad(workout)}</span>
