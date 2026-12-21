@@ -1,8 +1,8 @@
 export default {
-  'lang.switch': 'BG',
-  'lang.switchLabel': 'Превключи на български',
-  'theme.toDark': 'Switch to dark mode',
-  'theme.toLight': 'Switch to light mode',
+  'lang.label': 'Language',
+  'theme.label': 'Mode',
+  'theme.light': 'Light mode',
+  'theme.dark': 'Dark mode',
   'act.bell': 'Reminders',
   'act.bellNew': 'Reminders, new: {n}',
   'act.title': 'What’s next',

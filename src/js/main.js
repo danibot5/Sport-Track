@@ -1,14 +1,14 @@
 import { isConfigured, supabase } from './supabaseClient.js';
 import { getDisplayName, getProfile, getUser, loadProfile, loadSession, setSessionUser, signOut } from './auth.js';
 import { navigate, resolveRoute } from './router.js';
-import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
+import { renderErrorPage, setView, showLoading, showToast, showUserName, switches } from './ui.js';
 import { keepShape } from './shape.js';
 import { needsReload, translateError } from './errors.js';
 import { GLIDE_TIME, select } from './glide.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { initActivity, refreshActivity } from './activity.js';
 import { initFigure } from './figure.js';
-import { initTheme, toggleTheme, updateThemeToggles } from './theme.js';
+import { initTheme, setTheme } from './theme.js';
 import { initAlgorithms } from './algoInspector.js';
 import { renderLogin } from './views/login.js';
 import { renderRegister } from './views/register.js';
@@ -41,7 +41,6 @@ const ROUTES = {
 const header = document.getElementById('app-header');
 const nav = document.getElementById('main-nav');
 const menuToggle = document.getElementById('menu-toggle');
-const userName = document.getElementById('nav-user-name');
 const logoutButton = document.getElementById('logout-btn');
 
 let renderToken = 0;
@@ -54,7 +53,7 @@ function updateTitle() {
 function updateChrome(routeName) {
   const loggedIn = Boolean(getUser());
   header.hidden = !loggedIn;
-  userName.textContent = getDisplayName();
+  showUserName(getDisplayName());
   nav.querySelector('[data-route="admin"]').hidden = getProfile()?.role !== 'admin';
   const links = [...nav.querySelectorAll('a[data-route], .nav-user-link')];
   const active = links.find((link) => link.hash === `#/${routeName}`);
@@ -149,11 +148,16 @@ function restoreForms(saved) {
   });
 }
 
-async function switchLanguage() {
+async function switchLanguage(lang) {
+  if (lang === getLang()) {
+    return;
+  }
   const forms = readForms();
-  setLang(getLang() === 'bg' ? 'en' : 'bg');
+  setLang(lang);
   translate();
-  updateThemeToggles();
+  document.querySelectorAll('[data-lang-pick]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.langPick === lang));
+  });
   if (isConfigured) {
     await router();
   } else {
@@ -164,6 +168,7 @@ async function switchLanguage() {
 
 async function start() {
   setLang(getLang());
+  document.getElementById('nav-switches').innerHTML = switches();
   translate();
   initTheme();
   initFigure();
@@ -174,11 +179,12 @@ async function start() {
   });
   bindErrorHandlers();
   document.addEventListener('click', (event) => {
-    if (event.target.closest('[data-lang-toggle]')) {
-      switchLanguage();
+    const { langPick, themePick } = event.target.closest('[data-lang-pick], [data-theme-pick]')?.dataset ?? {};
+    if (langPick) {
+      switchLanguage(langPick);
     }
-    if (event.target.closest('[data-theme-toggle]')) {
-      toggleTheme();
+    if (themePick) {
+      setTheme(themePick);
     }
   });
 

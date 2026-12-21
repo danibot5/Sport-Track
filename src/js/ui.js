@@ -1,9 +1,9 @@
 import { handOff, skeleton } from './handoff.js';
-import { t } from './i18n.js';
+import { getLang, t } from './i18n.js';
 import { logo } from './logo.js';
 import { muscleFigure } from './muscles.js';
 import { keepShape } from './shape.js';
-import { themeToggle } from './theme.js';
+import { themeSwitch } from './theme.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -25,13 +25,24 @@ export function setView(html) {
   return main;
 }
 
-export function langToggle() {
-  return `<button class="btn btn-ghost btn-small lang-toggle" type="button" data-lang-toggle aria-label="${t('lang.switchLabel')}">${t('lang.switch')}</button>`;
+function langSwitch() {
+  return `
+    <div class="segmented" role="group" aria-label="${t('lang.label')}" data-i18n-label="lang.label">
+      ${Object.entries({ bg: 'Български', en: 'English' }).map(([lang, name]) => `<button type="button" lang="${lang}" title="${name}" data-lang-pick="${lang}" aria-pressed="${lang === getLang()}">${lang.toUpperCase()}</button>`).join('')}
+    </div>`;
 }
 
-// Бутоните за тема и език в горния десен ъгъл на страниците за вход/регистрация.
+export function switches() {
+  return themeSwitch() + langSwitch();
+}
+
 export function authTools() {
-  return `<div class="auth-tools">${themeToggle()}${langToggle()}</div>`;
+  return `<div class="switches auth-tools">${switches()}</div>`;
+}
+
+export function showUserName(name) {
+  document.getElementById('nav-user-name').textContent = name;
+  document.getElementById('nav-avatar').textContent = [...name][0] ?? '';
 }
 
 export function authAside() {

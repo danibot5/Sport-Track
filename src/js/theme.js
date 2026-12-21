@@ -25,7 +25,9 @@ export function getTheme() {
 export function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
-  updateThemeToggles();
+  document.querySelectorAll('[data-theme-pick]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.themePick === theme));
+  });
 }
 
 export function setTheme(theme) {
@@ -37,28 +39,11 @@ export function setTheme(theme) {
   applyTheme(theme);
 }
 
-export function toggleTheme() {
-  setTheme(getTheme() === 'dark' ? 'light' : 'dark');
-}
-
-function toggleContent(theme) {
-  return theme === 'dark'
-    ? { image: icon('sun'), label: t('theme.toLight') }
-    : { image: icon('moon'), label: t('theme.toDark') };
-}
-
-export function themeToggle() {
-  const { image, label } = toggleContent(getTheme());
-  return `<button class="btn btn-ghost btn-small theme-toggle" type="button" data-theme-toggle aria-label="${label}" title="${label}">${image}</button>`;
-}
-
-export function updateThemeToggles() {
-  const { image, label } = toggleContent(getTheme());
-  document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-    button.innerHTML = image;
-    button.setAttribute('aria-label', label);
-    button.setAttribute('title', label);
-  });
+export function themeSwitch() {
+  return `
+    <div class="segmented" role="group" aria-label="${t('theme.label')}" data-i18n-label="theme.label">
+      ${Object.entries({ light: 'sun', dark: 'moon' }).map(([theme, image]) => `<button type="button" data-theme-pick="${theme}" aria-pressed="${theme === getTheme()}" aria-label="${t(`theme.${theme}`)}" title="${t(`theme.${theme}`)}" data-i18n-label="theme.${theme}">${icon(image)}</button>`).join('')}
+    </div>`;
 }
 
 export function initTheme() {
