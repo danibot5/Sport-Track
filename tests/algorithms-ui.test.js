@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import algorithmSource from '../src/js/algorithm.js?raw';
+import remindersSource from '../src/js/reminders.js?raw';
 import statsSource from '../src/js/stats.js?raw';
 import { ALGORITHMS, algo, extractFunction, initAlgorithms } from '../src/js/algoInspector.js';
 import { renderAlgorithms } from '../src/js/views/algorithms.js';
 
 describe('режим „Алгоритми“', () => {
   it('всяка функция от каталога се намира в истинския код', () => {
-    const sources = { 'algorithm.js': algorithmSource, 'stats.js': statsSource };
+    const sources = { 'algorithm.js': algorithmSource, 'stats.js': statsSource, 'reminders.js': remindersSource };
     Object.values(ALGORITHMS).forEach(({ file, functions }) => {
       functions.forEach((name) => {
         const code = extractFunction(sources[file], name);
@@ -28,7 +29,7 @@ describe('режим „Алгоритми“', () => {
     await renderAlgorithms({ isCurrent: () => true });
     const cards = [...document.querySelectorAll('.algo-card')];
     expect(cards).toHaveLength(Object.keys(ALGORITHMS).length);
-    expect(cards.map((card) => card.querySelector('.algo-number').textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(cards.map((card) => card.querySelector('.algo-number').textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(cards[4].querySelector('h2').textContent).toBe('Предложение за следващ път');
     expect(cards[4].querySelector('code').textContent).toContain('export function nextStep(');
     expect(cards[4].textContent).toContain('Къде се вижда:');
@@ -59,7 +60,7 @@ describe('режим „Алгоритми“', () => {
     const panel = document.querySelector('.algo-panel');
     expect(panel.querySelector('h2').textContent).toBe('1. Обем на тренировката');
     expect([...panel.querySelectorAll('.algo-own li')].map((item) => item.textContent)).toEqual(['Клек <b>: 5 × 10 × 40 kg = 2000 kg', 'Общо: 2000 kg']);
-    expect(panel.querySelector('.algo-kicker').textContent).toBe('Алгоритъм 1 от 7');
+    expect(panel.querySelector('.algo-kicker').textContent).toBe('Алгоритъм 1 от 8');
     expect(panel.querySelector('code').textContent).toContain('export function setVolume(');
     expect(panel.querySelector('code').textContent).toContain('export function workoutVolume(');
     await new Promise((resolve) => setTimeout(resolve, 20));

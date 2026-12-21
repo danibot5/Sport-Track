@@ -83,6 +83,11 @@ export function goalCurrentValue(goal, workoutsThisWeek, volumeThisWeek = 0, bes
   return null;
 }
 
+export function weeklyTarget(goals) {
+  const goal = goals.find((item) => !item.completed && item.goal_type === 'workouts_per_week');
+  return Math.max(1, Math.floor(Number(goal?.target_value)) || 1);
+}
+
 export function bestWeightFor(goal, workouts) {
   if (goal.goal_type !== 'exercise_weight' || !goal.exercise_id) {
     return 0;

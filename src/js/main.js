@@ -3,8 +3,10 @@ import { getDisplayName, getProfile, getUser, loadProfile, loadSession, setSessi
 import { navigate, resolveRoute } from './router.js';
 import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
 import { keepShape } from './shape.js';
-import { translateError } from './errors.js';
+import { needsReload, translateError } from './errors.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
+import { initActivity, refreshActivity } from './activity.js';
+import { initFigure } from './figure.js';
 import { initTheme, toggleTheme, updateThemeToggles } from './theme.js';
 import { initAlgorithms } from './algoInspector.js';
 import { renderLogin } from './views/login.js';
@@ -84,11 +86,14 @@ async function router() {
   } catch (error) {
     if (token === renderToken) {
       const main = setView(renderErrorPage(translateError(error)));
-      main.querySelector('[data-retry]')?.addEventListener('click', router);
+      main.querySelector('[data-retry]')?.addEventListener('click', () => (needsReload(error) && navigator.onLine ? window.location.reload() : router()));
     }
   }
   if (token === renderToken && !document.querySelector('.celebrate')) {
     document.getElementById('main').focus({ preventScroll: true });
+  }
+  if (token === renderToken) {
+    refreshActivity();
   }
 }
 
@@ -162,8 +167,12 @@ async function start() {
   setLang(getLang());
   translate();
   initTheme();
+  initFigure();
   initAlgorithms();
-  import('./figure3d.js').catch((error) => console.warn('3D', error));
+  import('./figure3d.js').catch((error) => {
+    console.warn('3D', error);
+    document.documentElement.classList.add('no-3d');
+  });
   bindErrorHandlers();
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-lang-toggle]')) {
@@ -197,6 +206,7 @@ async function start() {
   });
 
   bindChrome();
+  initActivity();
   router();
 }
 

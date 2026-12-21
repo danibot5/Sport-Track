@@ -42,6 +42,7 @@ SPREAD = 2.5
 BULGE = 0.4
 DETAIL = 4000
 SMALL = 0.15
+BUST = 60
 
 
 def rounded(points):
@@ -103,8 +104,15 @@ def band(values, low, high, soft):
 output = sys.argv[sys.argv.index('--') + 1]
 scene = bpy.data.scenes.new('Body')
 bpy.context.window.scene = scene
-source = bpy.data.objects['GEO-body_male_realistic'].copy()
-scene.collection.objects.link(source)
+
+
+def add(name):
+    thing = bpy.data.objects[name].copy()
+    scene.collection.objects.link(thing)
+    return thing
+
+
+source = add('GEO-body_male_realistic')
 
 
 def baked(thing):
@@ -132,23 +140,58 @@ degree = np.maximum(np.bincount(edges.ravel(), minlength=len(coords)), 1)
 x, y, z = np.abs(coords[:, 0]), coords[:, 1], coords[:, 2]
 face = band(z, 1.455, 1.63, 0.03) * band(x, -1, 0.066, 0.015) * np.clip((-0.02 - y) / 0.03, 0, 1)
 groin = band(z, 0.745, 0.9, 0.04) * band(x, -1, 0.075, 0.03) * np.clip((0.02 - y) / 0.03, 0, 1)
-for weight, rounds in ((face, 25), (groin, 500)):
-    for _ in range(rounds):
-        coords += (neighbour_mean(coords, edges, degree) - coords) * weight[:, None]
-mesh.vertices.foreach_set('co', coords.astype(np.float32).ravel())
-mesh.update()
 
-normals = read(mesh.vertices, 'normal', 3).astype(float)
+
+def smooth(spots, areas):
+    for weight, rounds in areas:
+        for _ in range(rounds):
+            spots += (neighbour_mean(spots, edges, degree) - spots) * weight[:, None]
+
+
+def place(shape, spots):
+    shape.vertices.foreach_set('co', spots.astype(np.float32).ravel())
+    shape.update()
+    return read(shape.vertices, 'normal', 3).astype(float)
+
+
+smooth(coords, ((face, 25), (groin, 500)))
+normals = place(mesh, coords)
 broad = normals.copy()
 for _ in range(60):
     broad = neighbour_mean(broad, edges, degree)
 broad /= np.maximum(np.linalg.norm(broad, axis=1), 1e-6)[:, None]
 distances = muscle_distances(coords, -broad[:, 1])
 depth = np.clip(distances.max(1) / SPREAD, 0, 1)
-coords += normals * (np.sin(depth * np.pi / 2) * BULGE / 100)[:, None]
-mesh.vertices.foreach_set('co', coords.astype(np.float32).ravel())
-mesh.update()
-normals = read(mesh.vertices, 'normal', 3)
+bulge = (np.sin(depth * np.pi / 2) * BULGE / 100)[:, None]
+coords += normals * bulge
+normals = place(mesh, coords)
+
+
+
+def grid(thing):
+    plain = bpy.data.objects.new('Grid', thing.data.copy())
+    plain.data.vertices.foreach_set('co', read(source.data.vertices, 'co', 3).ravel())
+    scene.collection.objects.link(plain)
+    divide = plain.modifiers.new('divide', 'SUBSURF')
+    divide.subdivision_type = 'SIMPLE'
+    divide.levels = 2
+    return read(baked(plain).vertices, 'co', 3)
+
+
+other = add('GEO-body_female_realistic')
+other.modifiers[0].levels = 2
+female = baked(other)
+order = finder(grid(other))(grid(source))
+assert len(np.unique(order)) == len(coords)
+pairs = lambda values: np.unique(np.sort(values, 1), axis=0)
+assert np.array_equal(pairs(order[edges]), pairs(read(female.edges, 'vertices', 2, np.int32)))
+female_coords = read(female.vertices, 'co', 3).astype(float)[order]
+female = mesh.copy()
+x_female, y_female, z_female = np.abs(female_coords[:, 0]), female_coords[:, 1], female_coords[:, 2]
+bust = band(z_female, 1.08, 1.27, 0.04) * band(x_female, 0.01, 0.17, 0.03) * np.clip((-0.04 - y_female) / 0.03, 0, 1)
+smooth(female_coords, ((face, 25), (groin, 500), (bust, BUST)))
+female_coords += place(female, female_coords) * bulge
+female_normals = place(female, female_coords)
 
 coarse.vertices.foreach_set('co', coords[same].astype(np.float32).ravel())
 coarse.update()
@@ -168,27 +211,35 @@ padded = lambda values, width: np.pad(values, ((0, 0), (0, width - values.shape[
 nearest_to = finder(coords)
 
 
+def pack(points, normal):
+    position = np.stack([points[:, 0], points[:, 2] - 0.84, -points[:, 1]], 1) / 0.9
+    direction = np.stack([normal[:, 0], normal[:, 2], -normal[:, 1]], 1)
+    assert np.abs(position).max() <= 1
+    return padded(np.round(position * 32767).astype('<i2'), 4).tobytes() + padded(np.round(direction * 127).astype('i1'), 4).tobytes()
+
+
+def write(path, parts):
+    data = gzip.compress(b''.join(parts), 9, mtime=0)
+    with open(path, 'wb') as file:
+        file.write(data)
+    print('BODY', path, len(data), 'bytes')
+
+
 def save(shape, path):
     shape.calc_loop_triangles()
     points = read(shape.vertices, 'co', 3)
     triangles = read(shape.loop_triangles, 'vertices', 3, np.int32)
     nearest = nearest_to(points)
-    normal = normals[nearest]
     weights = np.clip(0.5 + distances[nearest] / (2 * SPREAD), 0, 1)
     assert len(points) < 65536
-    position = np.stack([points[:, 0], points[:, 2] - 0.84, -points[:, 1]], 1) / 0.9
-    direction = np.stack([normal[:, 0], normal[:, 2], -normal[:, 1]], 1)
-    assert np.abs(position).max() <= 1
-    data = gzip.compress(b''.join([
+    print('SIZE', len(points), 'vertices', len(triangles), 'triangles')
+    write(path, [
         np.array([len(points), triangles.size], '<u4').tobytes(),
-        padded(np.round(position * 32767).astype('<i2'), 4).tobytes(),
-        padded(np.round(direction * 127).astype('i1'), 4).tobytes(),
+        pack(points, normals[nearest]),
         padded(np.round(weights * 255).astype('u1'), 16).tobytes(),
         triangles.astype('<u2').tobytes()
-    ]), 9, mtime=0)
-    with open(path, 'wb') as file:
-        file.write(data)
-    print('BODY', path, len(points), 'vertices', len(triangles), 'triangles', len(data), 'bytes')
+    ])
+    write(path.replace('body', 'body-female'), [pack(female_coords[nearest] + points - coords[nearest], female_normals[nearest])])
 
 
 save(light, output)

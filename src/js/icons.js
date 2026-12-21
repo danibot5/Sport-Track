@@ -6,6 +6,8 @@ const PATHS = {
   stack: '<rect x="4" y="15" width="16" height="5" rx="1.5"/><rect x="6" y="9.5" width="12" height="5" rx="1.5"/><rect x="8" y="4" width="8" height="5" rx="1.5"/>',
   flag: '<path d="M6 21V4M6 5h12l-2.5 4L18 13H6"/>',
   eye: '<g class="eye-open"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle class="eye-pupil" cx="12" cy="12" r="2.75"/></g><path class="eye-shut" d="M3 10c2.2 3.4 5.3 5.2 9 5.2s6.8-1.8 9-5.2M5.7 13.3l-1.8 2.5M9.5 14.9l-.8 2.9M14.5 14.9l.8 2.9M18.3 13.3l1.8 2.5"/>',
+  male: '<circle cx="12" cy="5" r="2.5"/><path d="M7.5 10h9l-1.7 5.5H9.2ZM10 15.5V21M14 15.5V21"/>',
+  female: '<circle cx="12" cy="5" r="2.5"/><path d="M10 10h4l3 7H7ZM10 17v4M14 17v4"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
