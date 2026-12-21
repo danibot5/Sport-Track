@@ -4,6 +4,7 @@ import { navigate, resolveRoute } from './router.js';
 import { renderErrorPage, setView, showLoading, showToast } from './ui.js';
 import { keepShape } from './shape.js';
 import { needsReload, translateError } from './errors.js';
+import { GLIDE_TIME, select } from './glide.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { initActivity, refreshActivity } from './activity.js';
 import { initFigure } from './figure.js';
@@ -20,6 +21,7 @@ import { renderProgress } from './views/progress.js';
 import { renderProfile } from './views/profile.js';
 import { renderAlgorithms } from './views/algorithms.js';
 import { renderAdmin } from './views/admin.js';
+import { slideTabs } from './views/adminTabs.js';
 import { renderSetupNotice } from './views/setup.js';
 
 const ROUTES = {
@@ -54,14 +56,10 @@ function updateChrome(routeName) {
   header.hidden = !loggedIn;
   userName.textContent = getDisplayName();
   nav.querySelector('[data-route="admin"]').hidden = getProfile()?.role !== 'admin';
-  nav.querySelectorAll('a[data-route]').forEach((link) => {
-    if (link.dataset.route === routeName) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-  });
-  closeMenu();
+  const links = [...nav.querySelectorAll('a[data-route], .nav-user-link')];
+  const active = links.find((link) => link.hash === `#/${routeName}`);
+  const moved = select(links, active, (link, on) => (on ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
+  setTimeout(closeMenu, moved ? GLIDE_TIME * 0.7 : 0);
 }
 
 function closeMenu() {
@@ -93,6 +91,7 @@ async function router() {
     document.getElementById('main').focus({ preventScroll: true });
   }
   if (token === renderToken) {
+    slideTabs();
     refreshActivity();
   }
 }

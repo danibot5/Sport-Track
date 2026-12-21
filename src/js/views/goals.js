@@ -1,6 +1,7 @@
 import { createGoal, deleteGoal, fetchExercises, fetchGoals, fetchWorkouts, setGoalCompleted, updateGoal } from '../api.js';
 import { loadSummary } from '../algorithm.js';
 import { translateError } from '../errors.js';
+import { select } from '../glide.js';
 import { formatDate, formatNumber, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
 import { icon } from '../icons.js';
@@ -353,9 +354,7 @@ export async function renderGoals({ isCurrent }) {
   main.querySelectorAll('[data-filter]').forEach((chip) => {
     chip.addEventListener('click', () => {
       filter = chip.dataset.filter;
-      main.querySelectorAll('[data-filter]').forEach((other) => {
-        other.setAttribute('aria-pressed', String(other === chip));
-      });
+      select(main.querySelectorAll('[data-filter]'), chip);
       refreshList();
     });
   });

@@ -5,6 +5,7 @@ import { algo } from '../algoInspector.js';
 import { recordSteps } from '../algoExamples.js';
 import { getUser } from '../auth.js';
 import { translateError } from '../errors.js';
+import { select } from '../glide.js';
 import { categoryName, getCategories } from '../categories.js';
 import { figureSwitch } from '../figure.js';
 import { getLocale, t } from '../i18n.js';
@@ -277,9 +278,7 @@ export async function renderExercises({ params = [], isCurrent, shared = false }
   main.querySelectorAll('[data-filter]').forEach((chip) => {
     chip.addEventListener('click', () => {
       filter = chip.dataset.filter;
-      main.querySelectorAll('[data-filter]').forEach((other) => {
-        other.setAttribute('aria-pressed', String(other === chip));
-      });
+      select(main.querySelectorAll('[data-filter]'), chip);
       refreshList();
     });
   });
