@@ -10,7 +10,7 @@
 
 **Публикувана версия:** https://sport-track-six.vercel.app (Vercel) · резервно копие: https://danibot5.github.io/Sport-Track/ (GitHub Pages)
 
-**Демо видео (2:39 мин):** [video/SportTrack-demo.mp4](video/SportTrack-demo.mp4) – план и запис на тренировка с нов рекорд, „Огради в сайта“ и сметката, цели и „Прогрес“, админ панел, BG / EN и тъмна тема.
+**Демо видео (2:39 мин):** [гледайте в браузъра](https://sport-track-six.vercel.app/SportTrack-demo.mp4) – план и запис на тренировка с нов рекорд, „Огради в сайта“ и сметката, цели и „Прогрес“, админ панел, BG / EN и тъмна тема.
 
 **Админ панел:** https://sport-track-six.vercel.app/#/admin (само с администраторски акаунт)
 
@@ -52,7 +52,7 @@ npm run dev
 - [Техническа документация (PDF)](docs/PROJECT_DOCUMENTATION.pdf)
 - [Ръководство за потребителя (PDF)](docs/USER_GUIDE.pdf)
 - [Презентация](presentation/README.md)
-- [Демо видео (2:39 мин)](video/SportTrack-demo.mp4)
+- [Демо видео (2:39 мин)](https://sport-track-six.vercel.app/SportTrack-demo.mp4)
 - [Проучване](docs/RESEARCH.md)
 - [План на проекта](docs/PROJECT_PLAN.md)
 - [Алгоритъм](docs/ALGORITHM.md)
