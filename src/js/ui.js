@@ -1,5 +1,5 @@
 import { handOff, skeleton } from './handoff.js';
-import { getLang, t } from './i18n.js';
+import { getLang, t, txOther } from './i18n.js';
 import { icon } from './icons.js';
 import { logo } from './logo.js';
 import { muscleFigure } from './muscles.js';
@@ -13,6 +13,10 @@ export function escapeHtml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+export function steadyText(text, alt = txOther(text)) {
+  return alt === text ? escapeHtml(text) : `<span class="steady"><span>${escapeHtml(text)}</span><span class="steady-alt" aria-hidden="true">${escapeHtml(alt)}</span></span>`;
 }
 
 export function setView(html) {

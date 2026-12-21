@@ -30,7 +30,7 @@ describe('режим „Алгоритми“', () => {
     const cards = [...document.querySelectorAll('.algo-card')];
     expect(cards).toHaveLength(Object.keys(ALGORITHMS).length);
     expect(cards.map((card) => card.querySelector('.algo-number').textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
-    expect(cards[4].querySelector('h2').textContent).toBe('Предложение за следващ път');
+    expect(cards[4].querySelector('h2 .steady > span').textContent).toBe('Предложение за следващ път');
     expect(cards[4].querySelector('code').textContent).toContain('export function nextStep(');
     expect(cards[4].textContent).toContain('Къде се вижда:');
     expect(document.querySelector('[data-algo-toggle]').getAttribute('role')).toBe('switch');

@@ -69,7 +69,7 @@ function closeMenu() {
   menuToggle.setAttribute('aria-expanded', 'false');
 }
 
-async function router() {
+async function router(quiet = false) {
   const route = resolveRoute(window.location.hash, Boolean(getUser()), Object.keys(ROUTES));
   if (route.redirect) {
     window.location.replace(`#/${route.name}`);
@@ -80,7 +80,10 @@ async function router() {
   currentRoute = route.name;
   updateTitle();
   updateChrome(route.name);
-  showLoading(route.params.length ? 'list' : route.name);
+  const { scrollY } = window;
+  if (!quiet) {
+    showLoading(route.params.length ? 'list' : route.name);
+  }
   try {
     await render({ params: route.params, isCurrent: () => token === renderToken });
   } catch (error) {
@@ -93,6 +96,9 @@ async function router() {
     document.getElementById('main').focus({ preventScroll: true });
   }
   if (token === renderToken) {
+    if (quiet) {
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
+    }
     slideTabs();
     refreshActivity();
   }
@@ -127,7 +133,7 @@ function bindChrome() {
     navigate('login');
   });
 
-  window.addEventListener('hashchange', router);
+  window.addEventListener('hashchange', () => router());
   window.addEventListener('pagehide', () => keepShape(document.getElementById('main')));
 }
 
@@ -170,15 +176,15 @@ async function switchLanguage(lang) {
   }
   const forms = readForms();
   setLang(lang);
-  translate();
   document.querySelectorAll('[data-lang-pick]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.langPick === lang));
   });
   if (isConfigured) {
-    await router();
+    await router(true);
   } else {
     renderSetupNotice();
   }
+  translate();
   restoreForms(forms);
 }
 

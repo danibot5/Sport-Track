@@ -4,7 +4,7 @@ import { translateError } from '../errors.js';
 import { downloadText, workoutsCsv } from '../export.js';
 import { figureSwitch } from '../figure.js';
 import { formatDate, formatNumber, formatShortDate, toIsoDate } from '../format.js';
-import { t } from '../i18n.js';
+import { t, steady } from '../i18n.js';
 import { muscleFigure } from '../muscles.js';
 import { initPasswordFields, passwordField } from '../passwordField.js';
 import { ask, escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast, showUserName } from '../ui.js';
@@ -55,7 +55,7 @@ export async function renderProfile({ isCurrent }) {
       <div class="page-head">
         <div>
           <h1>${t('nav.profile')}</h1>
-          <p>${t('profile.subtitle')}</p>
+          <p>${steady('profile.subtitle')}</p>
         </div>
       </div>
 
@@ -79,7 +79,7 @@ export async function renderProfile({ isCurrent }) {
           <div class="card figure-card">
             <div>
               <div class="card-head"><h2>${t('figure.title')}</h2></div>
-              <p class="stat-note">${t('figure.text')}</p>
+              <p class="stat-note">${steady('figure.text')}</p>
               ${figureSwitch()}
             </div>
             ${muscleFigure()}

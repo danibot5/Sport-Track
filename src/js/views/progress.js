@@ -1,7 +1,7 @@
 import { fetchExercises, fetchGoals, fetchWorkouts } from '../api.js';
 import { activityCalendar, exerciseSessions, personalRecords, weekStreak, weeklyLoad } from '../algorithm.js';
 import { formatDate, formatNumber, formatShortDate, formatWeekday, parseIsoDate } from '../format.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, steady } from '../i18n.js';
 import { recordValue, weeklyTarget } from '../stats.js';
 import { sparkline, trendValues } from '../graphics.js';
 import { algo } from '../algoInspector.js';
@@ -33,11 +33,11 @@ function renderRecords(rows) {
       <table>
         <thead>
           <tr>
-            <th scope="col">${t('wo.exercise')}</th>
-            <th scope="col" class="numeric">${t('records.best')}</th>
+            <th scope="col">${steady('wo.exercise')}</th>
+            <th scope="col" class="numeric">${steady('records.best')}</th>
             <th scope="col" class="numeric">1RM</th>
-            <th scope="col">${t('records.trend')}</th>
-            <th scope="col" class="numeric">${t('records.latest')}</th>
+            <th scope="col">${steady('records.trend')}</th>
+            <th scope="col" class="numeric">${steady('records.latest')}</th>
           </tr>
         </thead>
         <tbody>
@@ -83,7 +83,7 @@ export async function renderProgress({ isCurrent }) {
       <div class="page-head">
         <div>
           <h1>${t('nav.progress')}</h1>
-          <p>${t('progress.subtitle')}</p>
+          <p>${steady('progress.subtitle')}</p>
         </div>
       </div>
 
@@ -101,7 +101,7 @@ export async function renderProgress({ isCurrent }) {
 
       <div class="card"${algo('weeklyLoad', weekListSteps(weeks))}>
         <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
-        <p class="stat-note">${t('progress.chartHint')}</p>
+        <p class="stat-note">${steady('progress.chartHint')}</p>
         <div class="chart-box chart-box-3d"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
         <details class="explain progress-table">
           <summary>${t('progress.table')}</summary>
