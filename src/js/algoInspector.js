@@ -1,7 +1,11 @@
+import algorithmSource from './algorithm.js?raw';
+import statsSource from './stats.js?raw';
+import remindersSource from './reminders.js?raw';
 import { t } from './i18n.js';
 import { escapeHtml } from './ui.js';
 
 const STORAGE_KEY = 'sporttrack-algorithms';
+const SOURCES = { 'algorithm.js': algorithmSource, 'stats.js': statsSource, 'reminders.js': remindersSource };
 export const DOC_URL = 'https://github.com/danibot5/Sport-Track/blob/main/docs/ALGORITHM.md';
 
 export const ALGORITHMS = {
@@ -11,7 +15,8 @@ export const ALGORITHMS = {
   records: { file: 'algorithm.js', functions: ['estimatedOneRepMax', 'exerciseSessions', 'personalRecords', 'findNewRecords'] },
   nextStep: { file: 'algorithm.js', functions: ['nextStep'] },
   streak: { file: 'algorithm.js', functions: ['weekStreak', 'activityCalendar'] },
-  muscleLoad: { file: 'algorithm.js', functions: ['muscleLoad', 'muscleLevel'] }
+  muscleLoad: { file: 'algorithm.js', functions: ['muscleLoad', 'muscleLevel'] },
+  reminders: { file: 'reminders.js', functions: ['trainingDays', 'muscleGaps', 'activityFeed', 'pickActivity'] }
 };
 
 export function algoNumber(id) {
@@ -63,14 +68,9 @@ function setOn(on) {
   }
 }
 
-export async function loadSources() {
-  const [algorithm, stats] = await Promise.all([import('./algorithm.js?raw'), import('./stats.js?raw')]);
-  return { 'algorithm.js': algorithm.default, 'stats.js': stats.default };
-}
-
-export function algorithmCode(id, sources) {
+export function algorithmCode(id) {
   const entry = ALGORITHMS[id];
-  return entry.functions.map((name) => extractFunction(sources[entry.file], name)).filter(Boolean).join('\n\n');
+  return entry.functions.map((name) => extractFunction(SOURCES[entry.file], name)).filter(Boolean).join('\n\n');
 }
 
 function ownNumbers(steps) {
@@ -90,7 +90,7 @@ export async function openAlgorithm(id, steps = '') {
   }
   document.querySelector('.algo-overlay')?.remove();
   const previousFocus = document.activeElement;
-  const code = algorithmCode(id, await loadSources());
+  const code = algorithmCode(id);
   const overlay = document.createElement('div');
   overlay.className = 'algo-overlay';
   overlay.innerHTML = `

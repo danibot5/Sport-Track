@@ -16,6 +16,8 @@ const AUTH_MESSAGES = [
   ['requested path is invalid', 'err.badUrl'],
   ['invalid path', 'err.badUrl'],
   ['jwt expired', 'err.session'],
+  ['dynamically imported module', 'err.outdated'],
+  ['importing a module script', 'err.outdated'],
   ['failed to fetch', 'err.network'],
   ['load failed', 'err.network'],
   ['networkerror', 'err.network'],
@@ -32,6 +34,10 @@ const DB_MESSAGES = {
   'PGRST116': 'err.noRows',
   'PGRST301': 'err.session'
 };
+
+export function needsReload(error) {
+  return /dynamically imported module|importing a module script/i.test(error?.message ?? '');
+}
 
 export function translateError(error) {
   if (!error) {

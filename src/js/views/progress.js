@@ -2,7 +2,7 @@ import { fetchExercises, fetchGoals, fetchWorkouts } from '../api.js';
 import { activityCalendar, exerciseSessions, personalRecords, weekStreak, weeklyLoad } from '../algorithm.js';
 import { formatDate, formatNumber, formatShortDate, formatWeekday, parseIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { recordValue } from '../stats.js';
+import { recordValue, weeklyTarget } from '../stats.js';
 import { sparkline, trendValues } from '../graphics.js';
 import { algo } from '../algoInspector.js';
 import { namedResults, recordSteps, streakSteps, weekListSteps } from '../algoExamples.js';
@@ -74,8 +74,7 @@ export async function renderProgress({ isCurrent }) {
   }
   const weeks = weeklyLoad(workouts, 8);
   const rows = [...weeks].reverse();
-  const weeklyGoal = goals.find((goal) => !goal.completed && goal.goal_type === 'workouts_per_week');
-  const target = Math.max(1, Math.floor(Number(weeklyGoal?.target_value)) || 1);
+  const target = weeklyTarget(goals);
   const streak = weekStreak(workouts, target);
   const records = recordRows(exercises, workouts);
 

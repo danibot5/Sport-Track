@@ -3,7 +3,7 @@ import { parseHash, resolveRoute } from '../src/js/router.js';
 import { bestWeightFor, goalProgress, goalSuggestions, groupByWeek, reachedExerciseGoals, weekDays, workoutLoad } from '../src/js/stats.js';
 import { workoutsCsv } from '../src/js/export.js';
 import { formatSeconds } from '../src/js/timer.js';
-import { translateError } from '../src/js/errors.js';
+import { needsReload, translateError } from '../src/js/errors.js';
 import { toIsoDate } from '../src/js/format.js';
 import { isValidConfig, normalizeSupabaseUrl } from '../src/js/config.js';
 
@@ -80,6 +80,16 @@ describe('stats', () => {
 describe('translateError', () => {
   it('превежда грешка при вход', () => {
     expect(translateError({ message: 'Invalid login credentials' })).toBe('Грешен имейл или парола.');
+  });
+
+  it('различава незаредена част от сайта от липса на връзка', () => {
+    const chrome = new TypeError('Failed to fetch dynamically imported module: http://localhost:5173/js/charts.js');
+    const safari = new TypeError('Importing a module script failed.');
+    const network = new TypeError('Failed to fetch');
+    expect([chrome, safari, network].map(needsReload)).toEqual([true, true, false]);
+    expect(translateError(chrome)).toMatch('Презаредете');
+    expect(translateError(safari)).toMatch('Презаредете');
+    expect(translateError(network)).toMatch('интернет');
   });
 
   it('превежда нарушена уникалност', () => {
