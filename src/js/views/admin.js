@@ -1,6 +1,7 @@
 import { createCategory, deleteCategory, fetchAdminStats, fetchCategories, fetchExercises, fetchProfiles, setUserRole, updateCategory } from '../api.js';
 import { getProfile } from '../auth.js';
 import { translateError } from '../errors.js';
+import { select } from '../glide.js';
 import { formatDate, formatNumber, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
 import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
@@ -242,7 +243,7 @@ async function renderUsers(isCurrent) {
   main.querySelectorAll('[data-role-filter]').forEach((chip) => {
     chip.addEventListener('click', () => {
       roleFilter = chip.dataset.roleFilter;
-      main.querySelectorAll('[data-role-filter]').forEach((other) => other.setAttribute('aria-pressed', String(other === chip)));
+      select(main.querySelectorAll('[data-role-filter]'), chip);
       refresh();
     });
   });

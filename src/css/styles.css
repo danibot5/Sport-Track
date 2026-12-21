@@ -63,8 +63,8 @@
   --color-sidebar-figure: #243457;
   --muscle-on: #e5484d;
   --muscle-on-light: #ff9a9d;
-  --radius: 20px;
-  --radius-small: 12px;
+  --radius: 22px;
+  --radius-small: 13px;
   --shadow: 0 1px 2px rgba(15, 26, 51, 0.05), 0 8px 24px rgba(15, 26, 51, 0.07);
   --glow-top: rgba(47, 107, 237, 0.16);
   --glow-bottom: rgba(56, 198, 244, 0.2);
@@ -282,6 +282,7 @@ td {
 }
 
 .main-nav {
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
@@ -305,6 +306,7 @@ td {
   width: 20px;
   height: 20px;
   color: var(--color-sidebar-muted);
+  transition: color 0.25s;
 }
 
 .main-nav a[data-route]:hover {
@@ -313,8 +315,18 @@ td {
 }
 
 .main-nav a[aria-current="page"] {
-  background: var(--color-sidebar-hover);
+  position: relative;
+  background: none;
   color: #ffffff;
+}
+
+.main-nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-small);
+  background: var(--color-sidebar-hover);
   box-shadow: inset 3px 0 0 var(--color-highlight);
 }
 
@@ -349,7 +361,7 @@ td {
   text-decoration: none;
 }
 
-.nav-user-link:hover {
+.nav-user-link:not([aria-current]):hover {
   background: var(--color-sidebar-hover);
   color: inherit;
 }
@@ -1325,6 +1337,7 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
 }
 
 .filters {
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -1387,12 +1400,30 @@ a.chip {
   border-color: var(--color-primary);
 }
 
-.chip[aria-pressed="true"],
-.chip[aria-current="page"],
+.filters :is(a, button).chip {
+  background: none;
+  transition: transform 0.12s ease, color 0.3s, border-color 0.3s;
+}
+
 .chip:has(:checked) {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
+}
+
+.chip:is([aria-pressed="true"], [aria-current="page"]) {
+  position: relative;
+  border-color: transparent;
+  color: var(--color-on-primary);
+}
+
+.chip:is([aria-pressed="true"], [aria-current="page"])::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 999px;
+  background: #2f6bed;
 }
 
 .chip:has(:focus-visible) {
@@ -3405,8 +3436,8 @@ a.score:hover {
 
 @supports (corner-shape: squircle) {
   :root {
-    --radius: 30px;
-    --radius-small: 18px;
+    --radius: 25px;
+    --radius-small: 15px;
   }
 
   .card,
@@ -3431,8 +3462,18 @@ a.score:hover {
   .activity-panel,
   .bell,
   .algo-panel,
-  .algo-code {
-    corner-shape: squircle;
+  .algo-code,
+  .algo-toggle,
+  .algo-formula,
+  .algo-own,
+  .algo-number,
+  .main-nav a::before,
+  .goal-kind,
+  .goal-preview,
+  .password-eye,
+  .skip-link,
+  bar-chart-3d {
+    corner-shape: superellipse(1.25);
   }
 }
 

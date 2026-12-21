@@ -43,6 +43,15 @@ BULGE = 0.4
 DETAIL = 4000
 SMALL = 0.15
 BUST = 60
+BREAST = (0.068, 1.197)
+WIDTH = 0.092
+FULLER = 0.052
+LIFT = 0.012
+SCALP = np.array([(-25, 163.4), (-13, 163.2), (-10.6, 160.5), (-8.2, 159), (-7, 155), (-5.6, 155), (-5.6, 158.8), (-3.4, 159.6), (-1, 158), (-0.4, 154.5), (1.2, 151), (9, 150), (9, 175), (-25, 175)])
+FEMALE_SCALP = np.concatenate([[(-25, 161.8), (-14, 161.4), (-11.6, 158.6)], SCALP[3:] - (0.45, 4.5)])
+BEARD = [(-6.9, 157), (-5.4, 157), (-5.2, 152.5), (-5.6, 149.5), (-8, 147), (-11, 145.3), (-14, 144.8), (-25, 144.8), (-25, 152.4), (-14.6, 152.4), (-13.2, 151.6), (-11.4, 151.4), (-9.4, 152.4), (-7.8, 154.6)]
+TIE = np.array([0, 0.04, 1.585])
+TAIL = [(0.02, 1.58, 0.014), (0.042, 1.59, 0.0135), (0.05, 1.592, 0.0125), (0.062, 1.591, 0.02), (0.077, 1.578, 0.027), (0.087, 1.55, 0.029), (0.09, 1.515, 0.027), (0.088, 1.475, 0.023), (0.086, 1.44, 0.015), (0.09, 1.415, 0.002)]
 
 
 def rounded(points):
@@ -167,6 +176,25 @@ coords += normals * bulge
 normals = place(mesh, coords)
 
 
+def side_distance(spots, polygon):
+    return signed_distance(spots[:, 1:] * 100, rounded(polygon))
+
+
+def raised(distance):
+    share = np.clip(distance / 1.5, 0, 1)
+    return share * share * (3 - 2 * share)
+
+
+temples = np.exp(-((np.abs(coords[:, 0]) - 0.052) / 0.016) ** 2) * np.clip((-0.08 - coords[:, 1]) / 0.02, 0, 1)
+hair = side_distance(coords, SCALP) - temples
+lips = (np.hypot(coords[:, 0] / 0.03, (coords[:, 2] - 1.502) / 0.012) - 1) * 1.2
+beard = np.minimum(side_distance(coords, BEARD), lips)
+strands = np.sin(coords[:, 0] * 650 + np.sin(coords[:, 1] * 90) * 1.5)
+height = 0.003 + 0.009 * np.clip((coords[:, 2] - 1.595) / 0.06, 0, 1) + 0.0005 * strands
+coords += normals * (raised(hair) * height + raised(beard) * 0.0015)[:, None]
+normals = place(mesh, coords)
+
+
 
 def grid(thing):
     plain = bpy.data.objects.new('Grid', thing.data.copy())
@@ -190,7 +218,19 @@ female = mesh.copy()
 x_female, y_female, z_female = np.abs(female_coords[:, 0]), female_coords[:, 1], female_coords[:, 2]
 bust = band(z_female, 1.08, 1.27, 0.04) * band(x_female, 0.01, 0.17, 0.03) * np.clip((-0.04 - y_female) / 0.03, 0, 1)
 smooth(female_coords, ((face, 25), (groin, 500), (bust, BUST)))
+side = np.sign(female_coords[:, 0])
+across, along = x_female - BREAST[0], female_coords[:, 2] - BREAST[1]
+fuller = np.clip(1 - (across ** 2 + along ** 2) / WIDTH ** 2, 0, 1) ** 1.5 * np.clip((-0.03 - y_female) / 0.06, 0, 1)
+female_coords += np.stack([side * across * 0.15, np.full(len(side), -FULLER), along * 0.1 + LIFT], 1) * fuller[:, None]
+smooth(female_coords, ((bust, 8),))
 female_coords += place(female, female_coords) * bulge
+female_normals = place(female, female_coords)
+female_hair = side_distance(female_coords, FEMALE_SCALP)
+axis = TIE - (0, -0.055, 1.555)
+axis /= np.linalg.norm(axis)
+from_tie = female_coords - TIE
+turn = np.arctan2(from_tie[:, 0], from_tie @ np.cross(axis, (1, 0, 0)))
+female_coords += female_normals * (raised(female_hair / 1.6) * (0.007 + 0.0006 * np.sin(turn * 34)))[:, None]
 female_normals = place(female, female_coords)
 
 coarse.vertices.foreach_set('co', coords[same].astype(np.float32).ravel())
@@ -211,6 +251,25 @@ padded = lambda values, width: np.pad(values, ((0, 0), (0, width - values.shape[
 nearest_to = finder(coords)
 
 
+def tail(rings, sides):
+    knots = np.array(TAIL)
+    line = np.stack([np.interp(np.linspace(0, len(knots) - 1, rings * 8), np.arange(len(knots)), knots[:, k]) for k in range(3)], 1)
+    for _ in range(rings):
+        line[1:-1] = (line[:-2] + line[1:-1] * 2 + line[2:]) / 4
+    line = line[np.linspace(0, len(line) - 1, rings).round().astype(int)]
+    ahead = np.gradient(line[:, :2], axis=0)
+    ahead /= np.linalg.norm(ahead, axis=1)[:, None]
+    angle = np.arange(sides) / sides * 2 * np.pi
+    radius = line[:, 2:] * (1 + 0.06 * np.cos(angle * 7))
+    points = np.stack([radius * np.cos(angle), line[:, :1] - ahead[:, 1:] * radius * np.sin(angle), line[:, 1:2] + ahead[:, :1] * radius * np.sin(angle)], 2).reshape(-1, 3)
+    ring, side = np.meshgrid(np.arange(rings - 1), np.arange(sides), indexing='ij')
+    a, b = (ring * sides + side).ravel(), (ring * sides + (side + 1) % sides).ravel()
+    triangles = np.concatenate([np.stack([a, b + sides, b], 1), np.stack([a, a + sides, b + sides], 1)])
+    shape = bpy.data.meshes.new('Tail')
+    shape.from_pydata(points.tolist(), [], triangles.tolist())
+    return points, read(shape.vertices, 'normal', 3), triangles
+
+
 def pack(points, normal):
     position = np.stack([points[:, 0], points[:, 2] - 0.84, -points[:, 1]], 1) / 0.9
     direction = np.stack([normal[:, 0], normal[:, 2], -normal[:, 1]], 1)
@@ -225,27 +284,33 @@ def write(path, parts):
     print('BODY', path, len(data), 'bytes')
 
 
-def save(shape, path):
+def save(shape, path, rings, sides):
     shape.calc_loop_triangles()
     points = read(shape.vertices, 'co', 3)
     triangles = read(shape.loop_triangles, 'vertices', 3, np.int32)
     nearest = nearest_to(points)
-    weights = np.clip(0.5 + distances[nearest] / (2 * SPREAD), 0, 1)
+    weights = np.clip(0.5 + np.column_stack([distances / SPREAD, hair, female_hair, beard])[nearest] / 2, 0, 1)
+    female_points = female_coords[nearest] + points - coords[nearest]
+    tail_points, tail_normals, tail_triangles = tail(rings, sides)
+    hidden = (tail_points - TIE) * 0.1 + (0, -0.03, 1.6)
+    triangles = np.concatenate([triangles, tail_triangles + len(points)])
+    points = np.concatenate([points, hidden])
+    weights = np.concatenate([weights, np.tile(np.arange(16) == 14, (len(hidden), 1))])
     assert len(points) < 65536
     print('SIZE', len(points), 'vertices', len(triangles), 'triangles')
     write(path, [
         np.array([len(points), triangles.size], '<u4').tobytes(),
-        pack(points, normals[nearest]),
-        padded(np.round(weights * 255).astype('u1'), 16).tobytes(),
+        pack(points, np.concatenate([normals[nearest], tail_normals])),
+        np.round(weights * 255).astype('u1').tobytes(),
         triangles.astype('<u2').tobytes()
     ])
-    write(path.replace('body', 'body-female'), [pack(female_coords[nearest] + points - coords[nearest], female_normals[nearest])])
+    write(path.replace('body', 'body-female'), [pack(np.concatenate([female_points, tail_points]), np.concatenate([female_normals[nearest], tail_normals]))])
 
 
-save(light, output)
+save(light, output, 28, 28)
 little = bpy.data.objects.new('Small', light)
 scene.collection.objects.link(little)
 shrink = little.modifiers.new('shrink', 'DECIMATE')
 shrink.ratio = SMALL
 shrink.use_collapse_triangulate = True
-save(baked(little), output.replace('.bin', '-small.bin'))
+save(baked(little), output.replace('.bin', '-small.bin'), 12, 8)
