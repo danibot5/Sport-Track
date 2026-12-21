@@ -3,8 +3,8 @@ import { loadSummary, muscleLevel, muscleLoad, weekStreak } from '../algorithm.j
 import { getDisplayName } from '../auth.js';
 import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../format.js';
 import { t, tn } from '../i18n.js';
-import { setCount, weekDays, weeklyTarget, workoutLoad } from '../stats.js';
-import { muscleFigure, MUSCLES } from '../muscles.js';
+import { nextPlan, setCount, weekDays, weeklyTarget, workoutLoad } from '../stats.js';
+import { muscleFigure, MUSCLES, musclesUsed } from '../muscles.js';
 import { escapeHtml, setView } from '../ui.js';
 import { countUp, progressRing } from '../graphics.js';
 import { icon } from '../icons.js';
@@ -85,7 +85,7 @@ function renderGoalCard(goal, week, workouts) {
         ${progressRing(progress, t('dash.goalProgress'), 88, algo('goalProgress', goalSteps(goal, week, workouts)))}
         <div>
           <p class="goal-title">${escapeHtml(goal.title)}</p>
-          <span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>
+          ${goal.title.toLowerCase().includes(t(`goalType.${goal.goal_type}`).toLowerCase()) ? '' : `<span class="badge badge-primary">${t(`goalType.${goal.goal_type}`)}</span>`}
           <p class="stat-note">${text}</p>
           ${goal.due_date ? `<p class="stat-note">${goalDue(goal)}</p>` : ''}
         </div>
@@ -103,7 +103,7 @@ function renderPlansCard(plans) {
           <a href="#/plans/${plan.id}">${escapeHtml(plan.name)}</a>
           <p class="list-item-meta">${tn('plural.exercises', plan.plan_items.length)}</p>
         </div>
-        <a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>
+        <a class="btn btn-ghost btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>
       </div>`).join('');
   return `
     <div class="card">
@@ -112,6 +112,40 @@ function renderPlansCard(plans) {
         <a href="#/plans">${t('common.all')}</a>
       </div>
       ${body}
+    </div>`;
+}
+
+function renderToday(today, plans, workouts, previous) {
+  const next = nextPlan(plans, workouts);
+  if (!next && today.length === 0) {
+    return '';
+  }
+  const done = today[0];
+  const main = done
+    ? `
+      <h2 class="today-label">${t('today.done')}</h2>
+      <p class="today-name"><a href="#/workouts/${done.id}">${escapeHtml(done.title)}</a></p>
+      <p class="stat-note">${tn('plural.sets', setCount(done))}, ${workoutLoad(done)}</p>
+      <p class="stat-note">${t('today.doneText')}</p>`
+    : `
+      <h2 class="today-label">${t('today.title')}</h2>
+      <p class="today-name"><a href="#/plans/${next.plan.id}">${escapeHtml(next.plan.name)}</a></p>
+      <p class="stat-note">${tn('plural.exercises', next.plan.plan_items.length)} · ${next.last ? t('today.last', { date: formatDate(next.last) }) : t('today.never')}</p>
+      <p class="stat-note">${t('today.why')}</p>
+      <div class="card-actions"><a class="btn" href="#/workouts/new/${next.plan.id}">${t('plans.start')}</a></div>`;
+  const muscles = done ? musclesUsed(done.workout_items) : musclesUsed(next.plan.plan_items);
+  return `
+    <div class="card today-card">
+      <div class="today-main">${main}</div>
+      <div class="today-figure">${muscleFigure(muscles)}</div>
+      <div class="today-week">
+        <h3>${t('today.lastWeek')}</h3>
+        <ul>
+          <li>${tn('plural.workouts', previous.workouts)}</li>
+          <li>${formatNumber(previous.volume)} kg</li>
+          <li>${tn('plural.sets', previous.sets)}</li>
+        </ul>
+      </div>
     </div>`;
 }
 
@@ -186,10 +220,11 @@ export async function renderDashboard({ isCurrent }) {
           <h1>${t('dash.hello', { name: escapeHtml(getDisplayName()) })}</h1>
           <p>${formatWeekRange(days[0].date, days[6].date)}</p>
         </div>
-        <a class="btn" href="#/workouts/new">${t('wo.new')}</a>
       </div>
 
       ${renderStart(workouts, plans, goals)}
+
+      ${renderToday(days.find((day) => day.isToday)?.workouts ?? [], plans, workouts, load.previous)}
 
       <div class="card week-card">
         <div class="card-head">

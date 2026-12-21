@@ -10,7 +10,7 @@ import { categoryName, getCategories } from '../categories.js';
 import { figureSwitch } from '../figure.js';
 import { getLocale, t } from '../i18n.js';
 import { muscleFigure, MUSCLES } from '../muscles.js';
-import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { validateExercise } from '../validation.js';
 import { adminTabs } from './adminTabs.js';
 import { renderExerciseDetail } from './exercise.js';
@@ -94,10 +94,10 @@ function renderList(exercises, workouts, ownerId) {
             return line ? `<span class="spark-wrap"${algo('records', recordSteps(sessions))}>${line}</span>` : '';
           })()}
           ${exercise.user_id === ownerId
-            ? `<div class="item-actions">
-                <button class="btn btn-ghost btn-small" type="button" data-edit="${exercise.id}">${t('common.edit')}</button>
-                <button class="btn btn-danger btn-small" type="button" data-delete="${exercise.id}" data-name="${escapeHtml(exercise.name)}">${t('common.delete')}</button>
-              </div>`
+            ? `<div class="item-actions">${moreMenu([
+                { label: t('common.edit'), attrs: `data-edit="${exercise.id}"` },
+                { label: t('common.delete'), attrs: `data-delete="${exercise.id}" data-name="${escapeHtml(exercise.name)}"`, danger: true }
+              ])}</div>`
             : `<span class="badge">${t('ex.shared')}</span>`}
         </li>`;
       }).join('')}
@@ -293,7 +293,7 @@ export async function renderExercises({ params = [], isCurrent, shared = false }
     if (!button) {
       return;
     }
-    if (!window.confirm(t('ex.confirmDelete', { name: button.dataset.name }))) {
+    if (!await ask(t('ex.confirmDelete', { name: button.dataset.name }))) {
       return;
     }
     setBusy(button, true, t('common.deleting'));

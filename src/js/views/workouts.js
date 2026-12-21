@@ -12,14 +12,15 @@ import { restTimer } from '../timer.js';
 import { celebrate } from '../celebrate.js';
 import { algo } from '../algoInspector.js';
 import { namedResults, nextSteps, volumeSteps, weekSteps } from '../algoExamples.js';
-import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
 
 // Незаписаните промени във формата остават при смяна на езика (екранът се изчертава отново).
 let draft = null;
 
 // Търсенето и избраният план остават при смяна на езика и при връщане към списъка.
-const listFilter = { query: '', planId: '' };
+const WEEKS_PAGE = 6;
+const listFilter = { query: '', planId: '', weeks: WEEKS_PAGE };
 
 function describeSet(item) {
   const parts = [];
@@ -58,10 +59,10 @@ function renderLogRow(workout, exercises) {
         </span>
         <span class="list-item-main">
           <span class="list-item-title">${escapeHtml(workout.title)}</span>
-          <span class="list-item-meta">${formatDate(workout.workout_date)}, ${tn('plural.sets', setCount(workout))}</span>
+          <span class="list-item-meta"><span class="visually-hidden">${formatDate(workout.workout_date)}, </span>${tn('plural.sets', setCount(workout))}</span>
         </span>
         <span class="log-side">
-          ${workout.plan ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
+          ${workout.plan && workout.plan.name.trim().toLowerCase() !== workout.title.trim().toLowerCase() ? `<span class="badge">${escapeHtml(workout.plan.name)}</span>` : ''}
           <span class="log-volume"${algo('volume', volumeSteps(workout, exercises))}>${workoutLoad(workout)}</span>
         </span>
       </a>
@@ -112,7 +113,11 @@ function renderFilteredList(workouts, exercises) {
     return renderEmpty(t('wo.noResults'), `<button class="btn btn-ghost" type="button" data-clear-filters>${t('wo.clearFilters')}</button>`);
   }
   // Групираме едва след филтъра, затова седмица без съвпадения изобщо не се показва.
-  return groupByWeek(visible).map((group) => renderWeekGroup(group, exercises)).join('');
+  const groups = groupByWeek(visible);
+  const more = groups.length > listFilter.weeks
+    ? `<button class="btn btn-ghost show-more" type="button" data-show-more>${t('wo.showMore')}</button>`
+    : '';
+  return groups.slice(0, listFilter.weeks).map((group) => renderWeekGroup(group, exercises)).join('') + more;
 }
 
 async function renderWorkoutList(isCurrent) {
@@ -160,13 +165,20 @@ async function renderWorkoutList(isCurrent) {
 
   search.addEventListener('input', () => {
     listFilter.query = search.value;
+    listFilter.weeks = WEEKS_PAGE;
     refresh();
   });
   planSelect.addEventListener('change', () => {
     listFilter.planId = planSelect.value;
+    listFilter.weeks = WEEKS_PAGE;
     refresh();
   });
   list.addEventListener('click', (event) => {
+    if (event.target.closest('[data-show-more]')) {
+      listFilter.weeks += WEEKS_PAGE;
+      refresh();
+      return;
+    }
     if (!event.target.closest('[data-clear-filters]')) {
       return;
     }
@@ -220,7 +232,7 @@ async function renderWorkoutDetail(id, isCurrent) {
         <div class="item-actions">
           <a class="btn" href="#/workouts/repeat/${workout.id}">${t('wo.repeat')}</a>
           <a class="btn btn-ghost" href="#/workouts/${workout.id}/edit">${t('common.edit')}</a>
-          <button class="btn btn-danger" type="button" data-delete-workout>${t('common.delete')}</button>
+          ${moreMenu([{ label: t('common.delete'), attrs: 'data-delete-workout', danger: true }])}
         </div>
       </div>
       <div class="detail-layout">
@@ -252,7 +264,7 @@ async function renderWorkoutDetail(id, isCurrent) {
 
   const deleteButton = main.querySelector('[data-delete-workout]');
   deleteButton.addEventListener('click', async () => {
-    if (!window.confirm(t('wo.confirmDelete', { name: workout.title }))) {
+    if (!await ask(t('wo.confirmDelete', { name: workout.title }))) {
       return;
     }
     setBusy(deleteButton, true, t('common.deleting'));
@@ -419,6 +431,18 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
             </select>
           </div>
         </div>
+        <div class="last-time" id="last-time"${algo('nextStep')}></div>
+
+        <fieldset class="row-editor">
+          <legend>${t('wo.sets')}</legend>
+          <p class="field-hint">${t('wo.setsHint')}</p>
+          <div id="set-rows">${values.sets.map((set) => setRow(set, exercises)).join('')}</div>
+          <p class="field-error" data-error-for="sets"></p>
+          <button class="btn btn-ghost btn-small" type="button" data-add-row>${t('wo.addSet')}</button>
+        </fieldset>
+
+        <p class="stat-note" id="workout-volume" aria-live="polite"${algo('volume')}></p>
+
         <div class="field">
           <label for="workout-notes">${t('wo.notes')}</label>
           <textarea id="workout-notes" name="notes" rows="2" maxlength="1000">${escapeHtml(values.notes)}</textarea>
@@ -432,18 +456,6 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
           </select>
           <p class="field-hint" id="workout-rpe-hint">${t('wo.rpeHint')}</p>
         </div>
-
-        <div class="last-time" id="last-time"${algo('nextStep')}></div>
-
-        <fieldset class="row-editor">
-          <legend>${t('wo.sets')}</legend>
-          <p class="field-hint">${t('wo.setsHint')}</p>
-          <div id="set-rows">${values.sets.map((set) => setRow(set, exercises)).join('')}</div>
-          <p class="field-error" data-error-for="sets"></p>
-          <button class="btn btn-ghost btn-small" type="button" data-add-row>${t('wo.addSet')}</button>
-        </fieldset>
-
-        <p class="stat-note" id="workout-volume" aria-live="polite"${algo('volume')}></p>
 
         ${restTimer()}
 
@@ -463,6 +475,13 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
 
   function refresh() {
     renumberRows(rows, 'wo.removeSet');
+    rows.querySelectorAll('[data-row]').forEach((row) => {
+      const weight = row.querySelector('[data-field="weightKg"]');
+      const exercise = exercises.find((item) => item.id === row.querySelector('[data-field="exerciseId"]').value);
+      weight.disabled = exercise?.uses_weight === false && !weight.value;
+      weight.placeholder = weight.disabled ? '—' : '';
+      weight.title = weight.disabled ? t('ex.noWeight') : '';
+    });
     const current = readWorkoutForm(form, rows);
     draft = { key, values: current };
     const ids = [...new Set(current.sets.map((set) => set.exerciseId).filter(Boolean))];
@@ -493,6 +512,13 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
     rows.insertAdjacentHTML('beforeend', setRow(previous, exercises));
     refresh();
     rows.querySelector('[data-row]:last-child [data-field="repetitions"]')?.focus();
+  });
+
+  rows.addEventListener('change', (event) => {
+    const row = event.target.closest('[data-row]');
+    if (event.target.dataset.field === 'exerciseId' && exercises.find((item) => item.id === event.target.value)?.uses_weight === false) {
+      row.querySelector('[data-field="weightKg"]').value = '';
+    }
   });
 
   rows.addEventListener('click', (event) => {

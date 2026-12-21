@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { answer } from './dialog.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const session = vi.hoisted(() => ({ role: 'admin' }));
@@ -100,19 +101,20 @@ describe('админ панел', () => {
 
   it('изтрива категория само след потвърждение', async () => {
     await open('categories');
-    window.confirm = vi.fn(() => false);
     document.querySelector('[data-delete="strength"]').click();
+    answer(false);
+    await Promise.resolve();
     expect(api.deleteCategory).not.toHaveBeenCalled();
-    window.confirm = vi.fn(() => true);
     document.querySelector('[data-delete="strength"]').click();
+    answer(true);
     await vi.waitFor(() => expect(api.deleteCategory).toHaveBeenCalledWith('strength'));
   });
 
   it('сменя роля след потвърждение, но не и собствената', async () => {
     await open('users');
     expect(document.querySelector('[data-user="a1"]')).toBeNull();
-    window.confirm = vi.fn(() => true);
     document.querySelector('[data-user="u1"]').click();
+    answer(true);
     await vi.waitFor(() => expect(api.setUserRole).toHaveBeenCalledWith('u1', 'admin'));
     await vi.waitFor(() => expect(document.querySelectorAll('.badge-primary')).toHaveLength(2));
   });

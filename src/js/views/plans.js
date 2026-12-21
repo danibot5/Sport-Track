@@ -7,7 +7,7 @@ import { t, tn } from '../i18n.js';
 import { icon } from '../icons.js';
 import { muscleCard, muscleFigure, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
-import { escapeHtml, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { MAX_PLAN_ITEMS, validatePlan } from '../validation.js';
 import { adminTabs } from './adminTabs.js';
 
@@ -92,8 +92,11 @@ async function renderPlanList(isCurrent, shared) {
             ${renderPlanItems(plan)}
             <div class="item-actions card-actions">
               ${plan.plan_items.length > 0 && !shared ? `<a class="btn btn-small" href="#/workouts/new/${plan.id}">${t('plans.start')}</a>` : ''}
-              <a class="btn btn-ghost btn-small" href="#/${base}/${plan.id}/edit">${t('common.edit')}</a>
-              <button class="btn btn-danger btn-small" type="button" data-delete="${plan.id}" data-name="${escapeHtml(plan.name)}">${t('common.delete')}</button>
+              ${plan.plan_items.length > 0 && !shared ? '' : `<a class="btn btn-ghost btn-small" href="#/${base}/${plan.id}/edit">${t('common.edit')}</a>`}
+              ${moreMenu([
+                ...(plan.plan_items.length > 0 && !shared ? [{ label: t('common.edit'), href: `#/${base}/${plan.id}/edit` }] : []),
+                { label: t('common.delete'), attrs: `data-delete="${plan.id}" data-name="${escapeHtml(plan.name)}"`, danger: true }
+              ])}
             </div>
           </article>`).join('')}
       </div>`;
@@ -132,7 +135,7 @@ async function renderPlanList(isCurrent, shared) {
       return;
     }
     const button = event.target.closest('[data-delete]');
-    if (!button || !window.confirm(t(shared ? 'admin.confirmTemplate' : 'plans.confirmDelete', { name: button.dataset.name }))) {
+    if (!button || !await ask(t(shared ? 'admin.confirmTemplate' : 'plans.confirmDelete', { name: button.dataset.name }))) {
       return;
     }
     setBusy(button, true, t('common.deleting'));

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { answer } from './dialog.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toIsoDate } from '../src/js/format.js';
 
@@ -132,12 +133,13 @@ describe('цели', () => {
 
   it('изтрива само след потвърждение', async () => {
     await renderGoals({ isCurrent });
-    window.confirm = vi.fn(() => false);
     document.querySelector('[data-delete="g2"]').click();
+    answer(false);
     await flush();
     expect(api.deleteGoal).not.toHaveBeenCalled();
-    window.confirm = vi.fn(() => true);
     document.querySelector('[data-delete="g2"]').click();
+    expect(document.querySelector('dialog.ask').textContent).toContain('Изтрий');
+    answer(true);
     await flush();
     expect(api.deleteGoal).toHaveBeenCalledWith('g2');
   });

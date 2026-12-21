@@ -6,7 +6,7 @@ import { formatDate, formatNumber, toIsoDate } from '../format.js';
 import { t, tn } from '../i18n.js';
 import { icon } from '../icons.js';
 import { bestWeightFor, goalCurrentValue, goalProgress, goalSuggestions } from '../stats.js';
-import { escapeHtml, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
+import { ask, escapeHtml, moreMenu, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
 import { progressRing } from '../graphics.js';
 import { algo } from '../algoInspector.js';
 import { goalSteps } from '../algoExamples.js';
@@ -56,7 +56,7 @@ export function goalStatus(goal, week, workouts) {
   const reached = left <= 0;
   const values = { done: formatNumber(current), value: goalTarget(goal), left: formatNumber(left) };
   if (isWeekly(goal)) {
-    return { progress, reached, text: reached ? t('goals.weekDone', values) : t('goals.weekLeft', values) };
+    return { progress, reached, text: reached ? t('goals.weekDone', values) : t(current > 0 ? 'goals.weekLeft' : 'goals.weekNone', values) };
   }
   if (reached) {
     return { progress, reached, text: t('goals.recordDone', values) };
@@ -92,7 +92,8 @@ function applyFilter(goals) {
 function renderGoal(goal, { week, workouts, exercises }) {
   const status = goalStatus(goal, week, workouts);
   const exercise = exercises.find((item) => item.id === goal.exercise_id);
-  const meta = [exercise ? escapeHtml(exercise.name) : t(`goalType.${goal.goal_type}`)];
+  const kind = exercise ? exercise.name : t(`goalType.${goal.goal_type}`);
+  const meta = goal.title.toLowerCase().includes(kind.toLowerCase()) ? [] : [escapeHtml(kind)];
   if (goal.completed || goal.goal_type === 'custom') {
     meta.push(t('dash.target', { value: goalTarget(goal) }));
   }
@@ -112,12 +113,11 @@ function renderGoal(goal, { week, workouts, exercises }) {
           <p class="list-item-title">${escapeHtml(goal.title)}</p>
           <span class="badge badge-${badge}">${badgeText}</span>
         </div>
-        <p class="list-item-meta">${meta.join(' · ')}</p>
+        ${meta.length ? `<p class="list-item-meta">${meta.join(' · ')}</p>` : ''}
         ${status.text ? `<p class="stat-note">${status.text}</p>` : ''}
         <div class="item-actions">
           <button class="btn${prominent ? '' : ' btn-ghost'} btn-small" type="button" data-toggle="${goal.id}">${toggleText}</button>
-          <button class="btn btn-ghost btn-small" type="button" data-edit="${goal.id}">${t('common.edit')}</button>
-          <button class="btn btn-danger btn-small" type="button" data-delete="${goal.id}">${t('common.delete')}</button>
+          ${moreMenu([{ label: t('common.edit'), attrs: `data-edit="${goal.id}"` }, { label: t('common.delete'), attrs: `data-delete="${goal.id}"`, danger: true }])}
         </div>
       </div>
     </li>`;
@@ -373,7 +373,7 @@ export async function renderGoals({ isCurrent }) {
       form.elements.targetValue.focus();
       return;
     }
-    if (button.dataset.delete && !window.confirm(t('goals.confirmDelete', { name: goal.title }))) {
+    if (button.dataset.delete && !await ask(t('goals.confirmDelete', { name: goal.title }))) {
       return;
     }
     setBusy(button, true);

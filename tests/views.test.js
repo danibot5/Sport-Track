@@ -78,6 +78,24 @@ describe('форма за тренировка', () => {
     expect(api.createWorkout.mock.calls[0][0].sets).toHaveLength(3);
   });
 
+  it('изключва тежестта за упражнение без тежест', async () => {
+    exercises.push({ id: 'run', user_id: null, name: 'Бягане', category: 'cardio', uses_weight: false, muscles: ['quads'] });
+    try {
+      window.location.hash = '#/workouts/new/weightless';
+      await renderWorkouts({ params: ['new', 'p1'], isCurrent });
+      const row = document.querySelector('[data-row]');
+      const select = row.querySelector('[data-field="exerciseId"]');
+      const weight = row.querySelector('[data-field="weightKg"]');
+      expect(weight.disabled).toBe(false);
+      select.value = 'run';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(weight.value).toBe('');
+      expect(weight.disabled).toBe(true);
+    } finally {
+      exercises.pop();
+    }
+  });
+
   it('показва съобщение за несъществуващ план', async () => {
     await renderWorkouts({ params: ['new', 'missing'], isCurrent });
     expect(document.querySelector('#workout-form')).toBeNull();
@@ -275,5 +293,21 @@ describe('упражнения', () => {
     await renderExercises({ isCurrent });
     expect(document.querySelector('#exercise-form-card').hidden).toBe(true);
     expect(document.querySelector('[data-open-form]').hidden).toBe(false);
+  });
+});
+
+describe('списък с тренировки', () => {
+  it('показва по 6 седмици и добавя още с „Покажи по-старите“', async () => {
+    const weeks = Array.from({ length: 8 }, (_, index) => ({
+      id: `w${index}`, plan_id: null, title: `Тренировка ${index}`,
+      workout_date: new Date(Date.UTC(2026, 11, 14 - index * 7)).toISOString().slice(0, 10),
+      workout_items: []
+    }));
+    api.fetchWorkouts.mockResolvedValueOnce(weeks);
+    await renderWorkouts({ params: [], isCurrent });
+    expect(document.querySelectorAll('.week-group')).toHaveLength(6);
+    document.querySelector('[data-show-more]').click();
+    expect(document.querySelectorAll('.week-group')).toHaveLength(8);
+    expect(document.querySelector('[data-show-more]')).toBeNull();
   });
 });
