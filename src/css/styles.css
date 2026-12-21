@@ -35,6 +35,8 @@
 }
 
 :root {
+  --switch-lead: cubic-bezier(0.25, 1.3, 0.45, 1);
+  --switch-trail: cubic-bezier(0.65, 0, 0.3, 1);
   --color-bg: #eef2f8;
   --color-surface: #ffffff;
   --color-surface-alt: #f3f6fb;
@@ -333,7 +335,7 @@ td {
   transition: color 0.25s;
 }
 
-.main-nav a[data-route]:hover {
+.main-nav a[data-route]:not([aria-current="page"]):hover {
   background: var(--color-sidebar-hover);
   color: #ffffff;
 }
@@ -3001,6 +3003,12 @@ td a {
   border-radius: 999px;
   background: var(--track, var(--color-surface-alt));
   box-shadow: inset 0 0 0 1px var(--track-line, var(--color-border));
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.segmented.dragging {
+  cursor: grabbing;
 }
 
 .segmented::before {
@@ -3009,11 +3017,24 @@ td a {
   inset: 3px 50% 3px 3px;
   border-radius: 999px;
   background: var(--pill, #2f6bed);
+  transition: left 0.5s var(--switch-lead), right 0.5s var(--switch-trail);
+}
+
+.segmented:where(:has(button:last-child[aria-pressed="true"]))::before {
+  left: 50%;
+  right: 3px;
+  transition: right 0.5s var(--switch-lead), left 0.5s var(--switch-trail);
+}
+
+.segmented.held::before {
+  left: 3px;
+  right: 50%;
+  transform: translateX(calc(var(--x) * 100%)) scale(var(--sx), var(--sy));
   transition: transform 0.5s cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 
-.segmented:has(button:last-child[aria-pressed="true"])::before {
-  transform: translateX(100%);
+.segmented.dragging::before {
+  transition: none;
 }
 
 .segmented button {
@@ -4192,14 +4213,32 @@ a.score:hover {
 
 .theme-swap,
 .theme-swap *,
-.theme-swap *::before,
+.theme-swap :not(.segmented)::before,
 .theme-swap *::after {
   transition: none !important;
 }
 
+::view-transition {
+  pointer-events: none;
+}
+
+.segmented:has([data-theme-pick]) {
+  view-transition-name: match-element;
+  view-transition-class: switch;
+}
+
+::view-transition-old(*.switch) {
+  display: none;
+}
+
+::view-transition-new(*.switch),
+::view-transition-group(*.switch) {
+  animation: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.4s;
+  animation-duration: 0.3s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
