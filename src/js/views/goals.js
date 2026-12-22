@@ -407,7 +407,7 @@ export async function renderGoals({ isCurrent }) {
       unit: goalType === 'custom' ? form.elements.unit.value : goalUnit({ goal_type: goalType }),
       dueDate: form.elements.dueDate.value
     };
-    const { valid, errors } = validateGoal({ ...values, record: edited?.completed ? 0 : record });
+    const { valid, errors } = validateGoal({ ...values, record: edited?.completed ? 0 : record, savedDue: edited?.due_date ?? '' });
     if (goalType !== 'custom' && !values.title) {
       delete errors.title;
     }

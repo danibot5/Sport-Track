@@ -8,15 +8,45 @@ import { icon } from '../icons.js';
 import { muscleCard, musclesUsed } from '../muscles.js';
 import { navigate } from '../router.js';
 import { filterWorkouts, groupByWeek, nextStepText, reachedExerciseGoals, recordValue, setCount, setsSummary, workoutLoad, workoutPlans } from '../stats.js';
-import { restTimer } from '../timer.js';
+import { restTimer, startRest } from '../timer.js';
+import { getUser } from '../auth.js';
 import { celebrate } from '../celebrate.js';
 import { algo } from '../algoInspector.js';
 import { namedResults, nextSteps, volumeSteps, weekSteps } from '../algoExamples.js';
 import { ask, escapeHtml, moreMenu, renderEmpty, setBusy, setFormAlert, setView, showFieldErrors, showToast } from '../ui.js';
-import { MAX_WORKOUT_SETS, validateWorkout } from '../validation.js';
+import { MAX_WORKOUT_SETS, MIN_DATE, validateWorkout, validateWorkoutSet } from '../validation.js';
 
 // Незаписаните промени във формата остават при смяна на езика (екранът се изчертава отново).
 let draft = null;
+const DRAFT_KEY = 'sporttrack-draft';
+const DRAFT_HOURS = 12;
+
+function storeDraft(value) {
+  draft = value;
+  try {
+    if (value) {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...value, user: getUser()?.id, savedAt: Date.now() }));
+    } else {
+      localStorage.removeItem(DRAFT_KEY);
+    }
+  } catch {
+    return;
+  }
+}
+
+export function storedDraft(key, now = Date.now()) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    return saved?.key === key && saved.user === getUser()?.id && now - saved.savedAt < DRAFT_HOURS * 3600000 ? { key, values: saved.values } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function liveRecord(history, date, set) {
+  const item = { exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes };
+  return set.exerciseId ? findNewRecords(history, { id: 'live', workout_date: date, workout_items: [item] })[0] ?? null : null;
+}
 
 // Търсенето и избраният план остават при смяна на езика и при връщане към списъка.
 const WEEKS_PAGE = 6;
@@ -292,6 +322,46 @@ function setsFromPlan(plan) {
     .slice(0, MAX_WORKOUT_SETS);
 }
 
+async function afterSave(saved, current, { exercises, history, goals }) {
+  const records = findNewRecords(history, {
+    id: saved.id,
+    workout_date: current.workoutDate,
+    workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
+  });
+  celebrate(records.slice(0, 3).map((record) => {
+    const exercise = exercises.find((item) => item.id === record.exerciseId);
+    return {
+      name: exercise?.name ?? '',
+      value: recordValue(record.key, record.value),
+      previous: record.previous ? recordValue(record.key, record.previous) : '',
+      muscles: exercise?.muscles ?? []
+    };
+  }));
+  const savedWorkout = {
+    id: saved.id,
+    workout_date: current.workoutDate,
+    workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
+  };
+  for (const goal of reachedExerciseGoals(goals, [...history, savedWorkout])) {
+    try {
+      await setGoalCompleted(goal.id, true);
+      showToast(t('goals.reached', { title: goal.title }), 'success');
+    } catch (error) {
+      showToast(translateError(error), 'error');
+    }
+  }
+}
+
+export async function logPlan(plan, context) {
+  const current = { title: plan.name, workoutDate: toIsoDate(new Date()), planId: plan.id, notes: '', rpe: '', sets: setsFromPlan(plan) };
+  if (!validateWorkout(current).valid) {
+    return null;
+  }
+  const saved = await createWorkout(current);
+  await afterSave(saved, current, context);
+  return saved;
+}
+
 function setsFromWorkout(workout) {
   return workout.workout_items.map((item) => ({
     exerciseId: item.exercise?.id ?? '',
@@ -301,10 +371,14 @@ function setsFromWorkout(workout) {
   }));
 }
 
-function setRow(set, exercises) {
+function setRow(set, exercises, live = false) {
   const selectId = uid('set-exercise');
+  const done = live && set.done === '1';
+  const check = live
+    ? `<button class="btn btn-small set-check" type="button" data-done aria-pressed="${done}">${icon('check')}<span>${t('wo.done')}</span></button><input type="hidden" data-field="done" value="${done ? '1' : ''}">`
+    : '';
   return `
-    <div class="row-editor-row" data-row>
+    <div class="row-editor-row${done ? ' is-done' : ''}" data-row>
       <span class="row-number" data-row-number aria-hidden="true"></span>
       <div class="field row-editor-wide">
         <label for="${selectId}">${t('wo.exercise')}</label>
@@ -313,9 +387,21 @@ function setRow(set, exercises) {
       ${numberField({ field: 'repetitions', label: t('wo.reps'), value: set.repetitions })}
       ${numberField({ field: 'weightKg', label: t('wo.weight'), value: set.weightKg, step: '0.25' })}
       ${numberField({ field: 'durationMinutes', label: t('wo.minutes'), value: set.durationMinutes })}
+      ${check}
       <button class="btn btn-ghost btn-small row-remove" type="button" data-remove-row>${icon('close')}</button>
       <p class="field-error row-error" data-row-error></p>
+      <p class="set-record" data-record hidden></p>
     </div>`;
+}
+
+function setReady(set) {
+  return Boolean(set?.exerciseId) && validateWorkoutSet(set).valid;
+}
+
+function markDone(row, done) {
+  row.classList.toggle('is-done', done);
+  row.querySelector('[data-done]').setAttribute('aria-pressed', String(done));
+  row.querySelector('[data-field="done"]').value = done ? '1' : '';
 }
 
 function readWorkoutForm(form, rows) {
@@ -383,8 +469,13 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
     return;
   }
 
+  const live = !workout;
+  const restored = draft?.key === key ? null : storedDraft(key);
   let values;
-  if (draft?.key === key) {
+  if (restored) {
+    values = restored.values;
+    showToast(t('wo.restored'), 'success');
+  } else if (draft?.key === key) {
     values = draft.values;
   } else if (workout) {
     values = { title: workout.title, workoutDate: workout.workout_date, planId: workout.plan_id ?? '', notes: workout.notes ?? '', rpe: workout.rpe ?? '', sets: setsFromWorkout(workout) };
@@ -395,7 +486,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
   } else {
     values = { title: '', workoutDate: toIsoDate(new Date()), planId: '', notes: '', rpe: '', sets: [{}] };
   }
-  draft = { key, values };
+  storeDraft({ key, values });
 
   const backHref = workout ? `#/workouts/${workout.id}` : source ? `#/workouts/${source.id}` : plan ? '#/plans' : '#/workouts';
   const heading = workout ? t('wo.edit') : t('wo.new');
@@ -420,7 +511,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
           </div>
           <div class="field">
             <label for="workout-date">${t('wo.date')}</label>
-            <input id="workout-date" name="workoutDate" type="date" required value="${escapeHtml(values.workoutDate)}">
+            <input id="workout-date" name="workoutDate" type="date" required min="${MIN_DATE}" max="${toIsoDate(new Date())}" value="${escapeHtml(values.workoutDate)}">
             <p class="field-error" data-error-for="workoutDate"></p>
           </div>
           <div class="field">
@@ -436,7 +527,8 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
         <fieldset class="row-editor">
           <legend>${t('wo.sets')}</legend>
           <p class="field-hint">${t('wo.setsHint')}</p>
-          <div id="set-rows">${values.sets.map((set) => setRow(set, exercises)).join('')}</div>
+          ${live ? '<div class="set-progress" data-set-progress><span class="set-progress-text" data-set-progress-text></span><span class="set-progress-bar"><span data-set-progress-fill></span></span></div>' : ''}
+          <div id="set-rows">${values.sets.map((set) => setRow(set, exercises, live)).join('')}</div>
           <p class="field-error" data-error-for="sets"></p>
           <button class="btn btn-ghost btn-small" type="button" data-add-row>${t('wo.addSet')}</button>
         </fieldset>
@@ -455,6 +547,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
             ${Array.from({ length: 10 }, (_, index) => index + 1).map((n) => `<option value="${n}"${String(values.rpe ?? '') === String(n) ? ' selected' : ''}>${n}</option>`).join('')}
           </select>
           <p class="field-hint" id="workout-rpe-hint">${t('wo.rpeHint')}</p>
+          <p class="field-error" data-error-for="rpe"></p>
         </div>
 
         ${restTimer()}
@@ -483,7 +576,31 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
       weight.title = weight.disabled ? t('ex.noWeight') : '';
     });
     const current = readWorkoutForm(form, rows);
-    draft = { key, values: current };
+    rows.querySelectorAll('[data-row]').forEach((row, index) => {
+      const check = row.querySelector('[data-done]');
+      if (check) {
+        const ready = setReady(current.sets[index]);
+        check.setAttribute('aria-disabled', String(!ready));
+        check.title = ready ? '' : t('wo.doneHint');
+        if (!ready && current.sets[index].done === '1') {
+          markDone(row, false);
+          current.sets[index].done = '';
+        }
+      }
+      const record = liveRecord(history, current.workoutDate, current.sets[index]);
+      const badge = row.querySelector('[data-record]');
+      row.classList.toggle('is-record', Boolean(record));
+      badge.hidden = !record;
+      badge.textContent = record ? (record.previous ? t('wo.liveRecordWas', { value: recordValue(record.key, record.value), previous: recordValue(record.key, record.previous) }) : t('wo.liveRecord', { value: recordValue(record.key, record.value) })) : '';
+      check?.setAttribute('aria-label', t('wo.setDone', { n: index + 1 }));
+    });
+    storeDraft({ key, values: current });
+    if (live) {
+      const doneCount = current.sets.filter((set) => set.done === '1').length;
+      main.querySelector('[data-set-progress]').hidden = doneCount === 0;
+      main.querySelector('[data-set-progress-text]').textContent = doneCount === current.sets.length ? t('wo.allDone') : t('wo.progress', { done: doneCount, total: current.sets.length });
+      main.querySelector('[data-set-progress-fill]').style.width = `${(doneCount / Math.max(1, current.sets.length)) * 100}%`;
+    }
     const ids = [...new Set(current.sets.map((set) => set.exerciseId).filter(Boolean))];
     const nextKey = `${ids.join(',')}|${current.workoutDate}`;
     if (nextKey !== lastTimeKey) {
@@ -509,7 +626,7 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
     }
     // Новата серия копира предишната, за да не се въвежда същото упражнение отново.
     const previous = readRows(rows).at(-1) ?? {};
-    rows.insertAdjacentHTML('beforeend', setRow(previous, exercises));
+    rows.insertAdjacentHTML('beforeend', setRow({ ...previous, done: '' }, exercises, live));
     refresh();
     rows.querySelector('[data-row]:last-child [data-field="repetitions"]')?.focus();
   });
@@ -522,6 +639,26 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
   });
 
   rows.addEventListener('click', (event) => {
+    const check = event.target.closest('[data-done]');
+    if (check) {
+      const row = check.closest('[data-row]');
+      const all = [...rows.querySelectorAll('[data-row]')];
+      const index = all.indexOf(row);
+      const set = readRows(rows)[index];
+      if (!setReady(set)) {
+        const errors = { ...validateWorkoutSet(set).errors, ...(set.exerciseId ? {} : { exerciseId: t('val.exerciseRequired') }) };
+        showRowErrors(rows, all.map((_, i) => (i === index ? errors : {})))?.focus();
+        return;
+      }
+      const done = !row.classList.contains('is-done');
+      markDone(row, done);
+      showRowErrors(rows, []);
+      refresh();
+      if (done && rows.querySelector('[data-row]:not(.is-done)')) {
+        startRest(main.querySelector('[data-rest-timer]'));
+      }
+      return;
+    }
     const remove = event.target.closest('[data-remove-row]');
     if (!remove) {
       return;
@@ -547,35 +684,9 @@ async function renderWorkoutForm({ workoutId, planId, repeatId }, isCurrent) {
     setBusy(button, true, t('common.saving'));
     try {
       const saved = workout ? await updateWorkout(workout.id, current, workout.workout_items.map((item) => item.id)) : await createWorkout(current);
-      draft = null;
+      storeDraft(null);
       showToast(workout ? t('wo.updated') : t('wo.created'), 'success');
-      const records = findNewRecords(history, {
-        id: saved.id,
-        workout_date: current.workoutDate,
-        workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
-      });
-      celebrate(records.slice(0, 3).map((record) => {
-        const exercise = exercises.find((item) => item.id === record.exerciseId);
-        return {
-          name: exercise?.name ?? '',
-          value: recordValue(record.key, record.value),
-          previous: record.previous ? recordValue(record.key, record.previous) : '',
-          muscles: exercise?.muscles ?? []
-        };
-      }));
-      const savedWorkout = {
-        id: saved.id,
-        workout_date: current.workoutDate,
-        workout_items: current.sets.map((set) => ({ exercise_id: set.exerciseId, repetitions: set.repetitions, weight_kg: set.weightKg, duration_minutes: set.durationMinutes }))
-      };
-      for (const goal of reachedExerciseGoals(goals, [...history, savedWorkout])) {
-        try {
-          await setGoalCompleted(goal.id, true);
-          showToast(t('goals.reached', { title: goal.title }), 'success');
-        } catch (error) {
-          showToast(translateError(error), 'error');
-        }
-      }
+      await afterSave(saved, current, { exercises, history, goals });
       navigate('workouts', saved.id);
     } catch (error) {
       setBusy(button, false);
@@ -600,7 +711,7 @@ export async function renderWorkouts({ params, isCurrent }) {
     await renderWorkoutForm({ workoutId: first }, isCurrent);
     return;
   }
-  draft = null;
+  storeDraft(null);
   if (first) {
     await renderWorkoutDetail(first, isCurrent);
     return;

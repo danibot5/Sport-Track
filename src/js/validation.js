@@ -1,8 +1,9 @@
 import { t } from './i18n.js';
 import { categorySlug, getCategories } from './categories.js';
-import { formatNumber, GOAL_TYPES } from './format.js';
+import { formatNumber, GOAL_TYPES, toIsoDate } from './format.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const MIN_DATE = '2000-01-01';
 
 function result(errors) {
   return { valid: Object.keys(errors).length === 0, errors };
@@ -16,13 +17,16 @@ function isBlank(value) {
   return value === null || value === undefined || String(value).trim() === '';
 }
 
-function checkNumber(value, { min, max, integer = false }) {
+function checkNumber(value, { min, max, integer = false, decimals = null }) {
   const number = Number(value);
   if (isBlank(value) || !Number.isFinite(number)) {
     return t('val.number');
   }
   if (integer && !Number.isInteger(number)) {
     return t('val.integer');
+  }
+  if (decimals !== null && (String(value).trim().split('.')[1]?.length ?? 0) > decimals) {
+    return t('val.decimals', { n: decimals });
   }
   if (number < min) {
     return t('val.min', { n: min });
@@ -143,19 +147,19 @@ export function validateWorkoutSet({ repetitions, weightKg, durationMinutes }) {
     errors.repetitions = t('val.repsOrDuration');
   }
   if (hasReps) {
-    const error = checkNumber(repetitions, { min: 0, max: 1000, integer: true });
+    const error = checkNumber(repetitions, { min: 1, max: 1000, integer: true });
     if (error) {
       errors.repetitions = error;
     }
   }
   if (!isBlank(weightKg)) {
-    const error = checkNumber(weightKg, { min: 0, max: 1000 });
+    const error = checkNumber(weightKg, { min: 0, max: 1000, decimals: 2 });
     if (error) {
       errors.weightKg = error;
     }
   }
   if (hasDuration) {
-    const error = checkNumber(durationMinutes, { min: 0, max: 600, integer: true });
+    const error = checkNumber(durationMinutes, { min: 1, max: 600, integer: true });
     if (error) {
       errors.durationMinutes = error;
     }
@@ -163,7 +167,7 @@ export function validateWorkoutSet({ repetitions, weightKg, durationMinutes }) {
   return result(errors);
 }
 
-export function validateGoal({ title, goalType = 'custom', exerciseId, targetValue, unit, dueDate, record = 0 }, today = new Date()) {
+export function validateGoal({ title, goalType = 'custom', exerciseId, targetValue, unit, dueDate, record = 0, savedDue = '' }, today = new Date()) {
   const errors = {};
   if (!GOAL_TYPES.includes(goalType)) {
     errors.goalType = t('val.goalType');
@@ -178,7 +182,8 @@ export function validateGoal({ title, goalType = 'custom', exerciseId, targetVal
   if (isBlank(targetValue)) {
     errors.targetValue = t('val.targetRequired');
   } else {
-    const targetError = checkNumber(targetValue, goalType === 'workouts_per_week' ? { min: 1, max: 14, integer: true } : { min: 0.01, max: 100000 });
+    const limits = { workouts_per_week: { min: 1, max: 14, integer: true }, exercise_weight: { min: 0.01, max: 1000, decimals: 2 } };
+    const targetError = checkNumber(targetValue, limits[goalType] ?? { min: 0.01, max: 100000, decimals: 2 });
     if (targetError) {
       errors.targetValue = targetError;
     } else if (goalType === 'exercise_weight' && Number(targetValue) <= record) {
@@ -193,7 +198,7 @@ export function validateGoal({ title, goalType = 'custom', exerciseId, targetVal
     const due = new Date(`${dueDate}T23:59:59`);
     if (Number.isNaN(due.getTime())) {
       errors.dueDate = t('val.dateInvalid');
-    } else if (due < today) {
+    } else if (due < today && dueDate !== savedDue) {
       errors.dueDate = t('val.datePast');
     }
   }
@@ -226,7 +231,7 @@ export function validateBodyWeight({ measuredOn, weightKg }, today = new Date())
   if (isBlank(weightKg)) {
     errors.weightKg = t('val.weightRequired');
   } else {
-    const error = checkNumber(weightKg, { min: 20, max: 400 });
+    const error = checkNumber(weightKg, { min: 20, max: 400, decimals: 2 });
     if (error) {
       errors.weightKg = error;
     }
@@ -236,11 +241,13 @@ export function validateBodyWeight({ measuredOn, weightKg }, today = new Date())
     errors.measuredOn = t('val.dateInvalid');
   } else if (date > today) {
     errors.measuredOn = t('val.dateFuture');
+  } else if (measuredOn < MIN_DATE) {
+    errors.measuredOn = t('val.dateOld');
   }
   return result(errors);
 }
 
-export function validateWorkout({ title, workoutDate, notes, sets = [] }) {
+export function validateWorkout({ title, workoutDate, notes, rpe, sets = [] }, today = new Date()) {
   const errors = {};
   const titleLength = textLength(title);
   if (titleLength < 2 || titleLength > 80) {
@@ -250,6 +257,13 @@ export function validateWorkout({ title, workoutDate, notes, sets = [] }) {
     errors.workoutDate = t('val.dateRequired');
   } else if (!isValidIsoDate(workoutDate)) {
     errors.workoutDate = t('val.dateInvalid');
+  } else if (workoutDate > toIsoDate(today)) {
+    errors.workoutDate = t('val.dateFuture');
+  } else if (workoutDate < MIN_DATE) {
+    errors.workoutDate = t('val.dateOld');
+  }
+  if (!isBlank(rpe) && checkNumber(rpe, { min: 1, max: 10, integer: true })) {
+    errors.rpe = t('val.rpe');
   }
   if (String(notes ?? '').length > 1000) {
     errors.notes = t('val.notesLong');
@@ -291,7 +305,7 @@ export function validatePlanItem({ exerciseId, targetSets, targetReps, targetWei
     }
   }
   if (!isBlank(targetWeightKg)) {
-    const error = checkNumber(targetWeightKg, { min: 0, max: 1000 });
+    const error = checkNumber(targetWeightKg, { min: 0, max: 1000, decimals: 2 });
     if (error) {
       errors.targetWeightKg = error;
     }
@@ -314,7 +328,9 @@ export function validatePlan({ name, description, items = [] }) {
   if (String(description ?? '').length > 500) {
     errors.description = t('val.descriptionLong');
   }
-  if (items.length > MAX_PLAN_ITEMS) {
+  if (items.length === 0) {
+    errors.items = t('val.itemsRequired');
+  } else if (items.length > MAX_PLAN_ITEMS) {
     errors.items = t('val.itemsTooMany', { n: MAX_PLAN_ITEMS });
   }
   const itemErrors = items.map((item) => validatePlanItem(item).errors);

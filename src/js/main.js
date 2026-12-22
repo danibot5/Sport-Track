@@ -8,7 +8,7 @@ import { GLIDE_TIME, initSwitchDrag, select } from './glide.js';
 import { getLang, setLang, t, translate, tx } from './i18n.js';
 import { initActivity, refreshActivity } from './activity.js';
 import { initFigure } from './figure.js';
-import { initTheme, setTheme } from './theme.js';
+import { crossFade, initTheme, setTheme } from './theme.js';
 import { initAlgorithms } from './algoInspector.js';
 import { renderLogin } from './views/login.js';
 import { renderRegister } from './views/register.js';
@@ -50,7 +50,7 @@ function updateTitle() {
   document.title = `${t(`nav.${currentRoute}`)} · SportTrack`;
 }
 
-function updateChrome(routeName) {
+function updateChrome(routeName, params = []) {
   const loggedIn = Boolean(getUser());
   header.hidden = !loggedIn;
   showUserName(getDisplayName());
@@ -59,8 +59,9 @@ function updateChrome(routeName) {
   const active = links.find((link) => link.hash === `#/${routeName}`);
   const mark = (link, on) => (on ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current'));
   const moved = select(links, active, mark);
-  const tabs = [...header.querySelectorAll('.tab-bar a[data-route]'), menuToggle];
-  select(tabs, tabs.find((tab) => tab.hash === `#/${routeName}`) ?? menuToggle, mark);
+  const tabs = [...header.querySelectorAll('.tab-bar a[data-route], .tab-bar .tab-new'), menuToggle];
+  const tab = routeName === 'workouts' && params[0] === 'new' ? tabs.find((item) => item.classList.contains('tab-new')) : tabs.find((item) => item.hash === `#/${routeName}`);
+  select(tabs, tab ?? menuToggle, mark);
   setTimeout(closeMenu, moved ? GLIDE_TIME * 0.7 : 0);
 }
 
@@ -79,7 +80,7 @@ async function router(quiet = false) {
   const render = ROUTES[route.name];
   currentRoute = route.name;
   updateTitle();
-  updateChrome(route.name);
+  updateChrome(route.name, route.params);
   const { scrollY } = window;
   if (!quiet) {
     showLoading(route.params.length ? 'list' : route.name);
@@ -174,18 +175,22 @@ async function switchLanguage(lang) {
   if (lang === getLang()) {
     return;
   }
-  const forms = readForms();
-  setLang(lang);
   document.querySelectorAll('[data-lang-pick]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.langPick === lang));
   });
-  if (isConfigured) {
-    await router(true);
-  } else {
-    renderSetupNotice();
-  }
-  translate();
-  restoreForms(forms);
+  const swap = async () => {
+    const forms = readForms();
+    setLang(lang);
+    if (isConfigured) {
+      await router(true);
+    } else {
+      renderSetupNotice();
+    }
+    translate();
+    restoreForms(forms);
+  };
+  const transition = crossFade(swap);
+  await (transition ? transition.updateCallbackDone : swap());
 }
 
 async function start() {
