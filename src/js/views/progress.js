@@ -2,6 +2,7 @@ import { fetchExercises, fetchGoals, fetchWorkouts } from '../api.js';
 import { activityCalendar, exerciseSessions, personalRecords, weekStreak, weeklyLoad } from '../algorithm.js';
 import { formatDate, formatNumber, formatShortDate, formatWeekday, parseIsoDate } from '../format.js';
 import { t, tn, steady } from '../i18n.js';
+import { spinToggle } from '../figure.js';
 import { recordValue, weeklyTarget } from '../stats.js';
 import { sparkline, trendValues } from '../graphics.js';
 import { algo } from '../algoInspector.js';
@@ -100,7 +101,7 @@ export async function renderProgress({ isCurrent }) {
       </div>
 
       <div class="card"${algo('weeklyLoad', weekListSteps(weeks))}>
-        <div class="card-head"><h2>${t('progress.volumeChart')}</h2></div>
+        <div class="card-head"><h2>${t('progress.volumeChart')}</h2>${spinToggle()}</div>
         <p class="stat-note">${steady('progress.chartHint')}</p>
         <div class="chart-box chart-box-3d"><canvas id="volume-chart" role="img" aria-label="${t('progress.volumeChart')}"></canvas></div>
         <details class="explain progress-table">

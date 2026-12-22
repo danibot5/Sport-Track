@@ -321,6 +321,7 @@ class MuscleMap extends Stage {
 
   point(event) {
     this.hover(event && this.pick(event));
+    return Boolean(this.hovered);
   }
 
   press(event) {
