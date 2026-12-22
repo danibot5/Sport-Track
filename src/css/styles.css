@@ -44,14 +44,16 @@
   --color-border-strong: #b9c6db;
   --color-text: #121a2b;
   --color-muted: #59667f;
-  --color-primary: #2f6bed;
-  --color-primary-hover: #2156cc;
-  --color-primary-soft: #e3ebfd;
+  --color-primary: #2160e8;
+  --color-primary-hover: #1a4fc4;
+  --color-primary-soft: #e4ecfe;
   --color-on-primary: #ffffff;
-  --gradient-primary: linear-gradient(135deg, #2f6bed 0%, #1497d4 100%);
-  --gradient-primary-hover: linear-gradient(135deg, #2156cc 0%, #0f84bb 100%);
-  --color-accent: #d99a06;
-  --color-highlight: #38c6f4;
+  --gradient-primary: linear-gradient(#2160e8, #2160e8);
+  --gradient-primary-hover: linear-gradient(#1a4fc4, #1a4fc4);
+  --gradient-energy: linear-gradient(135deg, #f2600f 0%, #ffa024 100%);
+  --color-accent: #f2600f;
+  --color-accent-text: #c2410c;
+  --color-highlight: #7aa5ff;
   --color-danger: #c4302b;
   --color-danger-soft: #fbe9e8;
   --color-success: #1f7a3a;
@@ -91,10 +93,12 @@
   --color-primary-hover: #8db2ff;
   --color-primary-soft: #18264a;
   --color-on-primary: #ffffff;
-  --gradient-primary: linear-gradient(135deg, #3f78f5 0%, #1aa6dd 100%);
-  --gradient-primary-hover: linear-gradient(135deg, #5589ff 0%, #2bb7ec 100%);
-  --color-accent: #f0b429;
-  --color-highlight: #38c6f4;
+  --gradient-primary: linear-gradient(#3366ee, #3366ee);
+  --gradient-primary-hover: linear-gradient(#2a5ce0, #2a5ce0);
+  --gradient-energy: linear-gradient(135deg, #ff7a33 0%, #ffad3b 100%);
+  --color-accent: #ff8a4c;
+  --color-accent-text: #ff8a4c;
+  --color-highlight: #7aa5ff;
   --color-danger: #f26d64;
   --color-danger-soft: #351614;
   --color-success: #4ade80;
@@ -230,7 +234,7 @@ svg {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -1186,7 +1190,7 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
 }
 
 .password-eye:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: -3px;
 }
 
@@ -1402,7 +1406,7 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
 }
 
 .goal-kind:has(:focus-visible) {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -1629,6 +1633,13 @@ body:not(:has(> .app-header:not([hidden]))) .app-footer p {
   color: var(--color-primary);
 }
 
+.record-best,
+.score.is-streak .score-value,
+.score-note.is-streak {
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
 .badge-success {
   background: var(--color-success-soft);
   border-color: transparent;
@@ -1722,11 +1733,11 @@ a.chip {
   inset: -1px;
   z-index: -1;
   border-radius: 999px;
-  background: #2f6bed;
+  background: var(--gradient-primary);
 }
 
 .chip:has(:focus-visible) {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -1884,7 +1895,7 @@ body:has(.activity-panel:popover-open) .bell {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #f0b429;
+  background: #ff8a4c;
   color: #0b1020;
   font-size: 0.75rem;
   font-weight: 750;
@@ -2237,7 +2248,7 @@ body:has(.activity-panel:popover-open) .bell {
 }
 
 .muscle-map.is-3d:has(:focus-visible) {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 12px;
 }
@@ -2518,7 +2529,7 @@ bar-chart-3d.is-dragging {
 }
 
 bar-chart-3d:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -2888,8 +2899,8 @@ td a {
 /* Rings, sparklines, muscle filter, celebration */
 
 .ring {
-  --ring-from: #2f6bed;
-  --ring-to: #1497d4;
+  --ring-from: #2160e8;
+  --ring-to: #5b8cff;
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -2963,7 +2974,7 @@ td a {
 }
 
 .sparkline[data-trend="up"] polyline {
-  stroke: #1497d4;
+  stroke: var(--color-primary);
 }
 
 .sparkline[data-trend="down"] polyline,
@@ -3017,7 +3028,7 @@ td a {
   position: absolute;
   inset: 3px 50% 3px 3px;
   border-radius: 999px;
-  background: var(--pill, #2f6bed);
+  background: var(--pill, #2160e8);
   transition: left 0.5s var(--switch-lead), right 0.5s var(--switch-trail);
 }
 
@@ -3066,7 +3077,7 @@ td a {
 }
 
 .segmented button:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -3117,7 +3128,7 @@ td a {
 }
 
 .spin-toggle:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 999px;
 }
@@ -3203,7 +3214,7 @@ td a {
 }
 
 .muscle-map.is-interactive [data-muscle]:focus-visible {
-  stroke: var(--color-accent);
+  stroke: var(--color-primary);
   stroke-width: 1.5;
 }
 
@@ -3239,8 +3250,8 @@ td a {
   position: absolute;
   inset: 0 0 auto;
   height: 6rem;
-  background: var(--gradient-primary);
-  opacity: 0.12;
+  background: var(--gradient-energy);
+  opacity: 0.14;
 }
 
 .celebrate-card .muscle-map {
@@ -3260,7 +3271,7 @@ td a {
   font-size: 2.75rem;
   font-weight: 600;
   letter-spacing: -0.04em;
-  background: var(--gradient-primary);
+  background: var(--gradient-energy);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

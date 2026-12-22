@@ -2,7 +2,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 
 const STORAGE_KEY = 'sporttrack-theme';
-const THEME_COLORS = { light: '#2f6bed', dark: '#0b1020' };
+const THEME_COLORS = { light: '#2160e8', dark: '#0b1020' };
 
 function readStoredTheme() {
   try {
