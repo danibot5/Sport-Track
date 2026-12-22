@@ -45,7 +45,7 @@ function renderRecords(rows) {
           ${rows.map((row) => `
             <tr>
               <td><a href="#/exercises/${row.exercise.id}">${escapeHtml(row.exercise.name)}</a></td>
-              <td class="numeric">${recordValue(row.key, row.record.value)}</td>
+              <td class="numeric record-best">${recordValue(row.key, row.record.value)}</td>
               <td class="numeric">${row.oneRepMax ? `${formatNumber(row.oneRepMax.value)} kg` : '—'}</td>
               <td>${sparkline(row.trend, 64, 22) || '—'}</td>
               <td class="numeric nowrap">${formatDate(row.latest)}</td>
@@ -91,7 +91,7 @@ export async function renderProgress({ isCurrent }) {
       <div class="card consistency"${algo('streak', streakSteps(workouts, target, streak))}>
         <div class="card-head"><h2>${t('progress.consistency')}</h2></div>
         <div class="consistency-body">
-          <div class="score">
+          <div class="score${streak > 0 ? ' is-streak' : ''}">
             <span class="score-label">${t('progress.streak')}</span>
             <span class="score-value">${streak} <small>${t('progress.weeks')}</small></span>
             <span class="score-note">${t('progress.streakRule', { n: target })}</span>

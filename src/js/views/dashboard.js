@@ -236,7 +236,7 @@ export async function renderDashboard({ isCurrent }) {
           <a class="score" href="#/workouts"${algo('streak', streakSteps(workouts, target, streak))}>
             <span class="score-label">${steady('dash.workoutsWeek')}</span>
             <span class="score-value" data-count="${load.current.workouts}">${load.current.workouts}</span>
-            <span class="score-note">${steady('dash.streakNote', { n: streak })}</span>
+            <span class="score-note${streak > 0 ? ' is-streak' : ''}">${steady('dash.streakNote', { n: streak })}</span>
           </a>
           <a class="score" href="#/progress"${algo('weeklyLoad', changeSteps(load))}>
             <span class="score-label">${steady('dash.volumeWeek')}</span>
