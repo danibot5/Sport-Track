@@ -127,12 +127,12 @@ function renderToday(today, plans, workouts, previous) {
   const main = done
     ? `
       <h2 class="today-label">${t('today.done')}</h2>
-      <p class="today-name"><a href="#/workouts/${done.id}">${steadyText(done.title)}</a></p>
+      <p class="today-name"><a href="#/workouts/${done.id}">${escapeHtml(done.title)}</a></p>
       <p class="stat-note">${tn('plural.sets', setCount(done))}, ${workoutLoad(done)}</p>
       <p class="stat-note">${t('today.doneText')}</p>`
     : `
       <h2 class="today-label">${t('today.title')}</h2>
-      <p class="today-name"><a href="#/plans/${next.plan.id}">${steadyText(next.plan.name)}</a></p>
+      <p class="today-name"><a href="#/plans/${next.plan.id}">${escapeHtml(next.plan.name)}</a></p>
       <p class="stat-note">${tn('plural.exercises', next.plan.plan_items.length)} · ${next.last ? t('today.last', { date: formatDate(next.last) }) : t('today.never')}</p>
       <p class="stat-note">${steady('today.why')}</p>
       <div class="card-actions">
