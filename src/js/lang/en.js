@@ -39,6 +39,7 @@ export default {
   'act.overdue': 'The due date has passed ({date}). Change it or mark the goal as completed.',
   'figure.title': 'Figure',
   'figure.label': 'Which figure to show',
+  'spin.label': 'Rotation',
   'figure.male': 'Male',
   'figure.female': 'Female',
   'figure.text': 'Changes the 3D figure across the whole site. Your choice is remembered on this device.',

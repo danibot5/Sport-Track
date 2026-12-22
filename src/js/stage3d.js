@@ -49,6 +49,8 @@ function tick(now) {
 }
 
 new MutationObserver(restyle).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['data-rotation'] });
+const spinning = () => document.documentElement.dataset.rotation !== 'off';
 calm.addEventListener('change', restyle);
 
 export class Stage extends HTMLElement {
@@ -60,7 +62,7 @@ export class Stage extends HTMLElement {
       this.addEventListener('pointermove', this.move);
       this.addEventListener('pointerup', this.endDrag);
       this.addEventListener('pointercancel', this.endDrag);
-      this.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && this.point(null));
+      this.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && this.aimAt(null));
       this.addEventListener('keydown', this.turnByKey);
       this.addEventListener('focusin', this.touch);
     }
@@ -106,7 +108,7 @@ export class Stage extends HTMLElement {
   }
 
   isMoving() {
-    return !calm.matches || Boolean(this.speed && !this.drag);
+    return (!calm.matches && (spinning() || this.drift !== 0)) || Boolean(this.speed && !this.drag);
   }
 
   advance(seconds) {
@@ -117,10 +119,13 @@ export class Stage extends HTMLElement {
       this.turn(this.speed);
       this.speed = Math.abs(this.speed) > 0.001 ? this.speed * 0.93 : 0;
     }
-    if (calm.matches || performance.now() - this.touched < AUTO_DELAY) {
+    if (calm.matches || this.aimed || performance.now() - this.touched < AUTO_DELAY) {
       return;
     }
-    this.drift += (this.autoSpeed - this.drift) * Math.min(1, seconds * 2);
+    this.drift += ((spinning() ? this.autoSpeed : 0) - this.drift) * Math.min(1, seconds * 2);
+    if (!spinning() && Math.abs(this.drift) < 0.002) {
+      this.drift = 0;
+    }
     this.turn(this.drift * seconds);
   }
 
@@ -133,14 +138,21 @@ export class Stage extends HTMLElement {
     this.speed = 0;
   }
 
+  aimAt(event) {
+    this.aimed = this.point(event);
+    if (this.aimed) {
+      this.touch();
+    }
+  }
+
   move(event) {
-    this.touch();
     if (!this.drag) {
       if (event.pointerType === 'mouse') {
-        this.point(event);
+        this.aimAt(event);
       }
       return;
     }
+    this.touch();
     if (!this.drag.turned) {
       if (Math.abs(event.clientX - this.drag.start) < (CLICK_DISTANCE[event.pointerType] ?? CLICK_DISTANCE.mouse)) {
         return;
@@ -148,7 +160,7 @@ export class Stage extends HTMLElement {
       this.drag.turned = true;
       this.setPointerCapture(event.pointerId);
       this.classList.add('is-dragging');
-      this.point(null);
+      this.aimAt(null);
     }
     const angle = (event.clientX - this.drag.x) * DRAG_SPEED;
     this.drag.x = event.clientX;
