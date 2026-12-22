@@ -3,6 +3,18 @@ import { showToast } from './ui.js';
 
 const PRESETS = [60, 90, 120, 180];
 let interval = null;
+let lastRest = 90;
+try {
+  lastRest = Number(localStorage.getItem('sporttrack-rest')) || 90;
+} catch {
+  lastRest = 90;
+}
+
+export function startRest(box) {
+  if (box) {
+    start(box, lastRest);
+  }
+}
 
 export function formatSeconds(total) {
   const seconds = Math.max(0, Math.round(total));
@@ -73,7 +85,13 @@ globalThis.document?.addEventListener('click', (event) => {
   }
   const preset = event.target.closest('[data-rest]');
   if (preset) {
-    start(box, Number(preset.dataset.rest));
+    lastRest = Number(preset.dataset.rest);
+    try {
+      localStorage.setItem('sporttrack-rest', String(lastRest));
+    } catch {
+      lastRest = Number(preset.dataset.rest);
+    }
+    start(box, lastRest);
   } else if (event.target.closest('[data-rest-stop]')) {
     stop(box);
   }

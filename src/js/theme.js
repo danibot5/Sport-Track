@@ -35,6 +35,18 @@ export function applyTheme(theme) {
 }
 
 let swaps = 0;
+let fading = null;
+
+export function crossFade(update) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return null;
+  }
+  const transition = document.startViewTransition(update);
+  transition.ready.catch(() => {});
+  fading = transition;
+  transition.finished.finally(() => fading === transition && (fading = null));
+  return transition;
+}
 
 export function setTheme(theme) {
   try {
@@ -43,14 +55,17 @@ export function setTheme(theme) {
     // Без localStorage темата важи само до презареждане.
   }
   const root = document.documentElement;
-  if (theme === root.dataset.theme || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    applyTheme(theme);
+  if (theme === root.dataset.theme) {
     return;
   }
   const swap = ++swaps;
   pressTheme(theme);
   root.classList.add('theme-swap');
-  document.startViewTransition(() => applyTheme(theme)).finished.finally(() => swap === swaps && root.classList.remove('theme-swap'));
+  const transition = crossFade(() => applyTheme(theme));
+  if (!transition) {
+    applyTheme(theme);
+  }
+  (transition?.finished ?? Promise.resolve()).finally(() => swap === swaps && root.classList.remove('theme-swap'));
 }
 
 export function themeSwitch() {
@@ -62,6 +77,13 @@ export function themeSwitch() {
 
 export function initTheme() {
   applyTheme(getTheme());
+  document.addEventListener('click', (event) => {
+    if (fading && event.target === document.documentElement) {
+      const { clientX, clientY } = event;
+      fading.skipTransition();
+      fading.finished.finally(() => document.elementFromPoint(clientX, clientY)?.closest('a, button, input, select, textarea, label, summary, [tabindex]')?.click());
+    }
+  }, true);
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
     if (!readStoredTheme()) applyTheme(systemTheme());
   });

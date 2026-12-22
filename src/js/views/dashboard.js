@@ -5,12 +5,15 @@ import { formatDate, formatNumber, formatWeekRange, formatWeekday } from '../for
 import { bothLangs, mentions, steady, t, tn } from '../i18n.js';
 import { nextPlan, setCount, weekDays, weeklyTarget, workoutLoad } from '../stats.js';
 import { muscleFigure, MUSCLES, musclesUsed } from '../muscles.js';
-import { escapeHtml, setView, steadyText } from '../ui.js';
+import { escapeHtml, setBusy, setView, showToast, steadyText } from '../ui.js';
+import { translateError } from '../errors.js';
+import { navigate } from '../router.js';
 import { countUp, progressRing } from '../graphics.js';
 import { icon } from '../icons.js';
 import { algo } from '../algoInspector.js';
 import { changeSteps, goalSteps, muscleSteps, streakSteps, volumeSteps } from '../algoExamples.js';
 import { goalDue, goalStatus } from './goals.js';
+import { logPlan } from './workouts.js';
 
 function loadNote({ change, trend, previous, baseline }) {
   if (trend === 'none' && previous.volume > 0) {
@@ -132,7 +135,10 @@ function renderToday(today, plans, workouts, previous) {
       <p class="today-name"><a href="#/plans/${next.plan.id}">${steadyText(next.plan.name)}</a></p>
       <p class="stat-note">${tn('plural.exercises', next.plan.plan_items.length)} · ${next.last ? t('today.last', { date: formatDate(next.last) }) : t('today.never')}</p>
       <p class="stat-note">${steady('today.why')}</p>
-      <div class="card-actions"><a class="btn" href="#/workouts/new/${next.plan.id}">${steady('plans.start')}</a></div>`;
+      <div class="card-actions">
+        <a class="btn" href="#/workouts/new/${next.plan.id}">${steady('plans.start')}</a>
+        <button class="btn btn-ghost" type="button" data-log-plan="${next.plan.id}" title="${t('today.logTitle')}">${icon('check')}${steady('today.logIt')}</button>
+      </div>`;
   const muscles = done ? musclesUsed(done.workout_items) : musclesUsed(next.plan.plan_items);
   return `
     <div class="card today-card">
@@ -279,4 +285,23 @@ export async function renderDashboard({ isCurrent }) {
     </section>
   `);
   countUp(main, formatNumber);
+  main.querySelector('[data-log-plan]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const plan = plans.find((item) => item.id === button.dataset.logPlan);
+    setBusy(button, true, t('common.saving'));
+    try {
+      const saved = await logPlan(plan, { exercises, history: workouts, goals });
+      if (!saved) {
+        navigate('workouts', 'new', plan.id);
+        return;
+      }
+      showToast(t('today.logged', { name: plan.name }), 'success');
+      if (isCurrent()) {
+        await renderDashboard({ isCurrent });
+      }
+    } catch (error) {
+      setBusy(button, false);
+      showToast(translateError(error), 'error');
+    }
+  });
 }

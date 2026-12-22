@@ -119,7 +119,7 @@ export async function renderProfile({ isCurrent }) {
           <div class="alert" role="alert"></div>
           <div class="field">
             <label for="weight-date">${t('wo.date')}</label>
-            <input id="weight-date" name="measuredOn" type="date" required value="${toIsoDate(new Date())}">
+            <input id="weight-date" name="measuredOn" type="date" required min="2000-01-01" max="${toIsoDate(new Date())}" value="${toIsoDate(new Date())}">
             <p class="field-error" data-error-for="measuredOn"></p>
           </div>
           <div class="field">
