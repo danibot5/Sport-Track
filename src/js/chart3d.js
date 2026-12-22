@@ -185,9 +185,9 @@ class BarChart3d extends Stage {
     context.textAlign = 'center';
     const front = (Math.cos(this.yaw) < 0 ? -1 : 1) * size.deep / 2;
     const feet = this.bars.map((bar) => this.place(bar.position.x, 0, front));
-    const [dx, dy] = feet.length > 1 ? [Math.abs(feet[1][0] - feet[0][0]), Math.abs(feet[1][1] - feet[0][1])] : [width, height];
+    const dx = feet.length > 1 ? Math.abs(feet[1][0] - feet[0][0]) : width;
     const room = Math.max(...labels.map((label) => context.measureText(label).width)) + 8;
-    const fit = (every) => Math.max(every * dx / room, every * dy / 14);
+    const fit = (every) => every * dx / room;
     feet.forEach(([x, y], index) => {
       context.globalAlpha = labelAlpha(labels.length - 1 - index, fit);
       if (context.globalAlpha > 0) {
@@ -249,6 +249,7 @@ class BarChart3d extends Stage {
 
   point(event) {
     this.select(event ? this.nearest(event) : -1);
+    return this.active >= 0;
   }
 
   press(event) {
