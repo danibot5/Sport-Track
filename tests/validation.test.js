@@ -153,8 +153,10 @@ describe('validateWorkout', () => {
 });
 
 describe('validatePlan', () => {
-  it('приема план без упражнения', () => {
-    expect(validatePlan({ name: 'Крака', description: '', items: [] }).valid).toBe(true);
+  it('иска поне едно упражнение', () => {
+    const { valid, errors } = validatePlan({ name: 'Крака', description: '', items: [] });
+    expect(valid).toBe(false);
+    expect(errors.items).toBeDefined();
   });
 
   it('проверява името и целевите серии', () => {
@@ -191,5 +193,37 @@ describe('нови проверки', () => {
   it('проверява името в профила', () => {
     expect(validateProfile({ displayName: 'Дани' }).valid).toBe(true);
     expect(validateProfile({ displayName: ' a ' }).errors.displayName).toBeDefined();
+  });
+});
+
+describe('по-строга валидация (Етап 5)', () => {
+  const set = { exerciseId: 'e1', repetitions: '8', weightKg: '60' };
+  const workout = (extra) => ({ title: 'Крака', workoutDate: '2026-12-20', notes: '', rpe: '', sets: [set], ...extra });
+  const today = new Date(2026, 11, 23);
+
+  it('серия с 0 повторения или 0 минути не е серия', () => {
+    expect(validateWorkoutSet({ repetitions: '0' }).valid).toBe(false);
+    expect(validateWorkoutSet({ durationMinutes: '0' }).valid).toBe(false);
+    expect(validateWorkoutSet({ repetitions: '1' }).valid).toBe(true);
+  });
+
+  it('тежестта е с най-много 2 знака след запетаята', () => {
+    expect(validateWorkoutSet({ repetitions: '5', weightKg: '72.555' }).errors.weightKg).toBeDefined();
+    expect(validateWorkoutSet({ repetitions: '5', weightKg: '72.25' }).valid).toBe(true);
+  });
+
+  it('тренировката не е в бъдещето, не е преди 2000 г. и усилието е 1–10', () => {
+    expect(validateWorkout(workout(), today).valid).toBe(true);
+    expect(validateWorkout(workout({ workoutDate: '2026-12-24' }), today).errors.workoutDate).toBeDefined();
+    expect(validateWorkout(workout({ workoutDate: '0202-12-20' }), today).errors.workoutDate).toBeDefined();
+    expect(validateWorkout(workout({ rpe: '11' }), today).errors.rpe).toBeDefined();
+  });
+
+  it('целта за тежест е до 1000 kg, а старият срок не пречи на редакцията', () => {
+    const goal = { title: 'Клек', goalType: 'exercise_weight', exerciseId: 'e1', targetValue: '1500', unit: 'kg' };
+    expect(validateGoal(goal, today).errors.targetValue).toBeDefined();
+    const late = { ...goal, targetValue: '100', dueDate: '2026-12-01' };
+    expect(validateGoal(late, today).errors.dueDate).toBeDefined();
+    expect(validateGoal({ ...late, savedDue: '2026-12-01' }, today).valid).toBe(true);
   });
 });

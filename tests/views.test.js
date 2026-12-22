@@ -35,7 +35,7 @@ vi.mock('../src/js/api.js', () => ({
 vi.mock('../src/js/auth.js', () => ({ getUser: () => ({ id: 'u1' }) }));
 
 const api = await import('../src/js/api.js');
-const { renderWorkouts } = await import('../src/js/views/workouts.js');
+const { liveRecord, logPlan, renderWorkouts, storedDraft } = await import('../src/js/views/workouts.js');
 const { renderExercises } = await import('../src/js/views/exercises.js');
 const { renderPlans } = await import('../src/js/views/plans.js');
 
@@ -309,5 +309,53 @@ describe('списък с тренировки', () => {
     document.querySelector('[data-show-more]').click();
     expect(document.querySelectorAll('.week-group')).toHaveLength(8);
     expect(document.querySelector('[data-show-more]')).toBeNull();
+  });
+});
+
+describe('„Направих го“ на таблото', () => {
+  it('записва плана като днешна тренировка с планираните серии, а при непълен план не записва нищо', async () => {
+    const context = { exercises, history: [], goals: [] };
+    expect(await logPlan(plan, context)).toEqual({ id: 'w1' });
+    const saved = api.createWorkout.mock.calls[0][0];
+    expect(saved).toMatchObject({ title: 'Цяло тяло А', planId: 'p1' });
+    expect(saved.sets).toHaveLength(3);
+    expect(saved.sets[0]).toMatchObject({ exerciseId: 'squat', repetitions: 8, weightKg: 40 });
+    const empty = { ...plan, plan_items: [{ ...plan.plan_items[0], target_reps: null }] };
+    expect(await logPlan(empty, context)).toBeNull();
+    expect(api.createWorkout).toHaveBeenCalledOnce();
+  });
+});
+
+describe('тренировка на живо', () => {
+  const history = [{ id: 'old', workout_date: '2026-12-01', workout_items: [{ exercise_id: 'squat', repetitions: 8, weight_kg: 80, duration_minutes: null }] }];
+
+  it('показва рекорд само когато серията надминава досегашното', () => {
+    expect(liveRecord(history, '2026-12-23', { exerciseId: 'squat', repetitions: '8', weightKg: '80' })).toBeNull();
+    expect(liveRecord(history, '2026-12-23', { exerciseId: 'squat', repetitions: '5', weightKg: '82.5' })).toMatchObject({ key: 'maxWeight', value: 82.5, previous: 80 });
+    expect(liveRecord([], '2026-12-23', { exerciseId: 'squat', repetitions: '5', weightKg: '100' })).toBeNull();
+  });
+
+  it('непопълнена серия не се отмята; черновата и отметките се пазят, но не след 12 часа', async () => {
+    localStorage.clear();
+    window.location.hash = '#/workouts/new/p1';
+    await renderWorkouts({ params: ['new', 'p1'], isCurrent });
+    const first = document.querySelector('[data-row]');
+    const reps = first.querySelector('[data-field="repetitions"]');
+    reps.value = '';
+    reps.dispatchEvent(new Event('input', { bubbles: true }));
+    first.querySelector('[data-done]').click();
+    expect(first.classList.contains('is-done')).toBe(false);
+    expect(first.querySelector('[data-row-error]').textContent).not.toBe('');
+    reps.value = '8';
+    reps.dispatchEvent(new Event('input', { bubbles: true }));
+    first.querySelector('[data-done]').click();
+    expect(first.classList.contains('is-done')).toBe(true);
+    const saved = storedDraft('#/workouts/new/p1');
+    expect(saved.values.sets[0].done).toBe('1');
+    expect(document.querySelector('[data-set-progress-text]').textContent).toContain('1');
+    expect(storedDraft('#/workouts/new')).toBeNull();
+    expect(storedDraft('#/workouts/new/p1', Date.now() + 13 * 3600000)).toBeNull();
+    await renderWorkouts({ params: [], isCurrent });
+    expect(storedDraft('#/workouts/new/p1')).toBeNull();
   });
 });
