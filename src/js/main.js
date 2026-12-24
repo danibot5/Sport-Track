@@ -205,6 +205,7 @@ async function start() {
   initSwitchDrag();
   initAlgorithms();
   initMenus();
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch((error) => console.warn('SW', error));
   import('./figure3d.js').catch((error) => {
     console.warn('3D', error);
     document.documentElement.classList.add('no-3d');
