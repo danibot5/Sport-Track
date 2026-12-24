@@ -57,10 +57,24 @@ function markTargets() {
   });
 }
 
-function setOn(on) {
+let wanted = false;
+let allowed = false;
+
+function apply() {
+  const on = wanted && allowed;
   document.documentElement.dataset.algorithms = on ? 'on' : 'off';
   document.querySelectorAll('[data-algo-toggle]').forEach((button) => button.setAttribute('aria-checked', String(on)));
   markTargets();
+}
+
+export function allowAlgorithms(admin) {
+  allowed = admin;
+  apply();
+}
+
+function setOn(on) {
+  wanted = on;
+  apply();
   try {
     localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off');
   } catch {
