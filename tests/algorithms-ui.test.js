@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import algorithmSource from '../src/js/algorithm.js?raw';
 import remindersSource from '../src/js/reminders.js?raw';
 import statsSource from '../src/js/stats.js?raw';
-import { ALGORITHMS, algo, extractFunction, initAlgorithms } from '../src/js/algoInspector.js';
+import { ALGORITHMS, algo, allowAlgorithms, extractFunction, initAlgorithms } from '../src/js/algoInspector.js';
 import { renderAlgorithms } from '../src/js/views/algorithms.js';
+
+const session = vi.hoisted(() => ({ role: 'admin' }));
+vi.mock('../src/js/auth.js', () => ({ getProfile: () => ({ role: session.role }) }));
 
 describe('режим „Алгоритми“', () => {
   it('всяка функция от каталога се намира в истинския код', () => {
@@ -41,6 +44,7 @@ describe('режим „Алгоритми“', () => {
       <button data-algo-toggle aria-checked="false"></button>
       <main id="main"><a href="#/workouts" data-algo="volume" data-algo-label="Обем" data-algo-steps="Клек &lt;b&gt;: 5 × 10 × 40 kg = 2000 kg&#10;Общо: 2000 kg">1630 kg</a></main>`;
     initAlgorithms();
+    allowAlgorithms(true);
     expect(document.documentElement.dataset.algorithms).toBe('off');
 
     const target = document.querySelector('[data-algo]');
@@ -72,5 +76,19 @@ describe('режим „Алгоритми“', () => {
     document.querySelector('[data-algo-toggle]').click();
     expect(document.documentElement.dataset.algorithms).toBe('off');
     expect(target.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('обикновен потребител не вижда страницата, а ограждането остава изключено', async () => {
+    session.role = 'user';
+    document.body.innerHTML = '<button data-algo-toggle aria-checked="false"></button><main id="main"></main>';
+    await renderAlgorithms({ isCurrent: () => true });
+    expect(document.querySelector('.algo-card')).toBeNull();
+    expect(document.querySelector('#main').textContent).toContain('Този екран е само за администратори.');
+    allowAlgorithms(false);
+    document.querySelector('[data-algo-toggle]').click();
+    expect(document.documentElement.dataset.algorithms).toBe('off');
+    allowAlgorithms(true);
+    expect(document.documentElement.dataset.algorithms).toBe('on');
+    session.role = 'admin';
   });
 });
