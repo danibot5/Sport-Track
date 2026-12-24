@@ -1,8 +1,13 @@
 import { ALGORITHMS, DOC_URL, algoNumber, algorithmCode } from '../algoInspector.js';
 import { t, steady } from '../i18n.js';
-import { escapeHtml, setView } from '../ui.js';
+import { getProfile } from '../auth.js';
+import { escapeHtml, renderEmpty, setView } from '../ui.js';
 
 export function renderAlgorithms({ params = [] }) {
+  if (getProfile()?.role !== 'admin') {
+    setView(`<section>${renderEmpty(t('admin.forbidden'), `<a class="btn" href="#/dashboard">${t('nav.dashboard')}</a>`)}</section>`);
+    return;
+  }
   const ids = Object.keys(ALGORITHMS);
   setView(`
     <section>
