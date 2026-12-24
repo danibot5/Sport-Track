@@ -4,7 +4,7 @@ import { bestWeightFor, goalProgress, goalSuggestions, groupByWeek, nextPlan, re
 import { workoutsCsv } from '../src/js/export.js';
 import { formatSeconds } from '../src/js/timer.js';
 import { needsReload, translateError } from '../src/js/errors.js';
-import { toIsoDate, labelAlpha } from '../src/js/format.js';
+import { toIsoDate, labelShown } from '../src/js/format.js';
 import { isValidConfig, normalizeSupabaseUrl } from '../src/js/config.js';
 
 const ROUTES = ['login', 'register', 'dashboard', 'workouts', 'plans', 'exercises', 'goals', 'progress'];
@@ -190,13 +190,17 @@ describe('пръстени и мини графики', async () => {
 });
 
 describe('дати под 3D графиката', () => {
-  it('скрива всяка втора дата плавно, а последната остава винаги', () => {
+  it('скрива всяка втора дата, а последната остава винаги', () => {
     const roomy = () => 1;
-    expect([0, 1, 2, 3, 4].map((fromEnd) => labelAlpha(fromEnd, roomy))).toEqual([1, 1, 1, 1, 1]);
+    expect([0, 1, 2, 3, 4].map((fromEnd) => labelShown(fromEnd, roomy))).toEqual([true, true, true, true, true]);
     const cramped = (every) => every * 0.6;
-    expect([0, 1, 2, 3, 4, 6].map((fromEnd) => labelAlpha(fromEnd, cramped))).toEqual([1, 0, 1, 0, 1, 1]);
-    const half = labelAlpha(1, () => 0.925);
-    expect(half).toBeGreaterThan(0.4);
-    expect(half).toBeLessThan(0.6);
+    expect([0, 1, 2, 3, 4, 6].map((fromEnd) => labelShown(fromEnd, cramped))).toEqual([true, false, true, false, true, true]);
+  });
+
+  it('на границата на мястото датата е или видима, или скрита, никога наполовина, и не мига', () => {
+    const edge = () => 0.92;
+    expect(labelShown(1, edge, false)).toBe(false);
+    expect(labelShown(1, edge, true)).toBe(true);
+    expect(labelShown(1, () => 0.8, true)).toBe(false);
   });
 });
