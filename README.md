@@ -10,7 +10,7 @@
 
 **Публикувана версия:** https://sport-track-six.vercel.app (Vercel) · резервно копие: https://danibot5.github.io/Sport-Track/ (GitHub Pages)
 
-**Като приложение:** SportTrack може да се инсталира на телефон (iPhone и Android) и на компютър (Chrome или Edge) направо от сайта – стъпките са в [ръководството](docs/USER_GUIDE.md#стартиране).
+**Като приложение:** SportTrack може да се инсталира на телефон (iPhone и Android) и на компютър (Chrome или Edge) направо от сайта, а за Windows има и програма `.exe` ([desktop/](desktop/README.md)) – стъпките са в [ръководството](docs/USER_GUIDE.md#стартиране).
 
 **Демо видео (2:39 мин):** [гледайте в браузъра](https://sport-track-six.vercel.app/SportTrack-demo.mp4) – план и запис на тренировка с нов рекорд, „Огради в сайта“ и сметката, цели и „Прогрес“, админ панел, BG / EN и тъмна тема.
 
