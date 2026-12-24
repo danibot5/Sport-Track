@@ -1,11 +1,12 @@
 import { AmbientLight, BoxGeometry, BufferGeometry, DirectionalLight, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { formatNumber, labelAlpha } from './format.js';
+import { fits, formatNumber, labelShown } from './format.js';
 import { calm, Stage, wake } from './stage3d.js';
 
 const PITCH = 0.2;
 const MARGIN = { side: 46, top: 26, bottom: 30 };
 const GROW_SECONDS = 0.7;
+const FADE_SECONDS = 0.25;
 const REACH = 28;
 
 const renderer = new WebGLRenderer({ alpha: true, antialias: true });
@@ -33,6 +34,10 @@ function ticksFor(values) {
 class BarChart3d extends Stage {
   restYaw = -0.22;
   autoSpeed = 0.3;
+  fades = new Map();
+  shown = new Map();
+  textStep = 0;
+  fading = false;
 
   build() {
     this.textCanvas = document.createElement('canvas');
@@ -118,11 +123,15 @@ class BarChart3d extends Stage {
   }
 
   isMoving() {
-    return super.isMoving() || this.grown < 1;
+    return super.isMoving() || this.grown < 1 || this.fading;
   }
 
   advance(seconds) {
     super.advance(seconds);
+    this.textStep = seconds;
+    if (this.fading) {
+      this.stale = true;
+    }
     if (this.grown < 1) {
       this.grown = Math.min(1, this.grown + seconds / GROW_SECONDS);
       this.stale = true;
@@ -165,7 +174,17 @@ class BarChart3d extends Stage {
     this.drawText();
   }
 
+  fade(key, shown) {
+    const alpha = this.fades.get(key) ?? Number(shown);
+    const next = calm.matches ? Number(shown) : Math.min(1, Math.max(0, alpha + (shown ? 1 : -1) * this.textStep / FADE_SECONDS));
+    this.fades.set(key, next);
+    this.shown.set(key, shown);
+    this.fading ||= next !== Number(shown);
+    return next;
+  }
+
   drawText() {
+    this.fading = false;
     const { labels, values, unit } = this.data;
     const { ink, size, width, height } = this;
     const context = this.textCanvas.getContext('2d');
@@ -189,7 +208,8 @@ class BarChart3d extends Stage {
     const room = Math.max(...labels.map((label) => context.measureText(label).width)) + 8;
     const fit = (every) => every * dx / room;
     feet.forEach(([x, y], index) => {
-      context.globalAlpha = labelAlpha(labels.length - 1 - index, fit);
+      const key = `date${index}`;
+      context.globalAlpha = this.fade(key, labelShown(labels.length - 1 - index, fit, this.shown.get(key)));
       if (context.globalAlpha > 0) {
         context.fillText(labels[index], x, y + 16);
       }
@@ -202,9 +222,11 @@ class BarChart3d extends Stage {
     if (this.active < 0) {
       context.fillStyle = ink.text;
       const widest = Math.max(...values.map((value) => context.measureText(formatNumber(value)).width)) + 8;
-      const apart = (index) => Math.min(1, Math.max(0, (Math.abs(heads[index][0] - heads[peak][0]) / widest - 0.85) / 0.15));
       values.forEach((value, index) => {
-        context.globalAlpha = index === peak ? 1 : Math.min(labelAlpha(values.length - 1 - index, (every) => every * dx / widest), apart(index));
+        const key = `value${index}`;
+        const was = this.shown.get(key);
+        const room = (every) => every * dx / widest;
+        context.globalAlpha = this.fade(key, index === peak || (labelShown(values.length - 1 - index, room, was) && fits(Math.abs(heads[index][0] - heads[peak][0]) / widest, was)));
         if (value > 0 && context.globalAlpha > 0) {
           context.fillText(formatNumber(value), heads[index][0], heads[index][1] - 12);
         }
