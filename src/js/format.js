@@ -34,12 +34,12 @@ export function formatShortDate(value) {
   return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-export function labelAlpha(fromEnd, fit) {
-  if (fromEnd === 0) {
-    return 1;
-  }
-  const every = fromEnd & -fromEnd;
-  return Math.min(1, Math.max(0, (fit(every) - 0.85) / 0.15));
+export function fits(room, was) {
+  return room >= 1 || (room >= 0.85 && Boolean(was));
+}
+
+export function labelShown(fromEnd, fit, was) {
+  return fromEnd === 0 || fits(fit(fromEnd & -fromEnd), was);
 }
 
 export function formatNumber(value) {
